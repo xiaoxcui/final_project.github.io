@@ -406,7 +406,32 @@ other datasets.</p>
 (total phosphorus concentration), <code>ptl_qa_flag</code> (total
 phosphorus quality assurance flag), <code>date_col</code> (date of
 sample collection)</p>
-<p><code>secchi</code>: keep <code>uid</code>,</p>
+<p><code>secchi</code>: keep <code>uid</code>, <code>disappears</code>
+(depth at which secchi disk disappears), <code>reappears</code> (depth
+at which secchi disk reappears), <code>clear_to_bottom</code> (lake
+clear to the bottom) <span class="math display">\[
+\text{Secchi depth} = \frac{\text{DISAPPEARS} + \text{REAPPEARS}}{2}
+\]</span></p>
+<p><code>siteinfo</code>: keep <code>uid</code>, <code>ag_eco9</code>
+(nine aggregated ecoregions), <code>ag_eco9_nm</code> (ecoregion names),
+<code>index_lat_dd</code> (sampling site latitude),
+<code>index_lon_dd</code> (sampling site longitude),
+<code>ag_eco3</code> (three aggregated ecoregions),
+<code>ag_eco3_nm</code> (three ecoregion names), <code>area_ha</code>
+(lake area (hectares); may be a confounder), <code>lake_orgn</code>
+(lake origin; may be a confounder), <code>index_site_depth</code> (depth
+at the index site; may be a confounder)</p>
+<p><code>landscape</code>: <code>site_id</code>,
+<code>pctcrop2021</code> (percentage of cultivated crops in watershed in
+2021), <code>pcthay2021</code> (percentage of pasture/hay in watershed),
+<code>pcturbop2021</code> (developed open space),
+<code>pcturblo2021</code> (developed medium intensity),
+<code>pcturbmd2021</code> (developed low intensity),
+<code>pcturbhi2021</code> (developed high intensity),
+<code>wsareasqkm</code> (watershed area (km2); may be a confounder),
+<code>precip9120</code> (historical precipitation measure; could be a
+confounder), <code>tmean9120</code> (historical temperature measure;
+could be a confounder)</p>
 <pre class="r"><code>library(tidyverse)</code></pre>
 <pre><code>## ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ## ✔ dplyr     1.2.1     ✔ readr     2.2.0
@@ -421,26 +446,103 @@ sample collection)</p>
 <pre class="r"><code># Load datasets
 siteinfo = 
   read.csv(&quot;data/nla22_siteinfo.csv&quot;) |&gt;
-  janitor::clean_names()
+  janitor::clean_names() |&gt; 
+  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, ag_eco3, ag_eco3_nm, area_ha, lake_orgn, index_site_depth)
 
 secchi = 
   read.csv(&quot;data/nla22_secchi.csv&quot;) |&gt;
-  janitor::clean_names()
+  janitor::clean_names() |&gt; 
+  select(uid, disappears, reappears, clear_to_bottom)
 
 waterchem = 
   read.csv(&quot;data/nla22_waterchem_wide.csv&quot;) |&gt;
-  janitor::clean_names()
+  janitor::clean_names() |&gt; 
+  select(uid, site_id, visit_no, ntl_result, ntl_qa_flag, ptl_result, ptl_qa_flag, date_col)
 
 landscape = 
   read.csv(&quot;data/nla2022_landscape_wide_0.csv&quot;) |&gt;
-  janitor::clean_names()
+  janitor::clean_names() |&gt; 
+  select(site_id, pctcrop2021, pcthay2021, pcturbop2021, pcturblo2021, pcturbmd2021, pcturbhi2021, wsareasqkm, precip9120, tmean9120)
 
 # Combine datasets by UID
 nla_merged = 
   waterchem |&gt; 
   left_join(secchi, by = &quot;uid&quot;) |&gt; 
   left_join(siteinfo, by = &quot;uid&quot;) |&gt;
-  left_join(landscape, by = &quot;site_id&quot;)</code></pre>
+  left_join(landscape, by = &quot;site_id&quot;) |&gt; 
+  mutate(
+    agricultural_pct = pctcrop2021 + pcthay2021, 
+    developed_pct = pcturbop2021 + pcturblo2021 + pcturbmd2021 + pcturbhi2021, 
+    secchi_depth = (disappears + reappears)/2
+  )</code></pre>
+<p><strong>Variable Definition</strong></p>
+<p><code>uid</code>: Unique identifier for each sampling site/visit.</p>
+<p><code>site_id</code>: Unique identifier assigned to a sampling site
+within a specific NLA survey cycle.</p>
+<p><code>visit_no</code>: Sequential number of visits to a sampling site
+(1 = first visit; 2 = second visit).</p>
+<p><code>index_lat_dd</code>: Latitude of the lake’s index sampling site
+in decimal degrees.</p>
+<p><code>index_lon_dd</code>: Longitude of the lake’s index sampling
+site in decimal degrees.</p>
+<p><code>ag_eco9</code>: Categorical variable identifying one of nine
+aggregated ecological regions in the United States.</p>
+<p><code>ag_eco9_nm</code>: Full name of the nine-level ecological
+region.</p>
+<p><code>ag_eco3</code>: Categorical variable identifying one of three
+broad ecological regions: Eastern Highlands, Plains and Lowlands, or
+West.</p>
+<p><code>ag_eco3_nm</code>: Full name of the three-level ecological
+region.</p>
+<p><code>area_ha</code>: Surface area of the lake, measured in hectares
+(ha).</p>
+<p><code>lake_orgn</code>: Lake origin, classified as natural, man-made,
+uncertain, or unknown.</p>
+<p><code>index_site_depth</code>: Water depth at the lake’s index
+sampling site, measured in meters (m).</p>
+<p><code>disappears</code>: Depth at which the Secchi disk disappears
+from view when lowered into the water (m).</p>
+<p><code>reappears</code>: Depth at which the Secchi disk becomes
+visible again when raised through the water (m).</p>
+<p><code>clear_to_bottom</code>: Indicator of whether the Secchi disk
+remains visible at the lake bottom (Y = Yes).</p>
+<p><code>ntl_result</code>: Total nitrogen concentration in lake water,
+measured in mg N/L.</p>
+<p><code>ntl_qa_flag</code>: Laboratory quality assurance flag
+indicating potential issues with the total nitrogen measurement.</p>
+<p><code>ptl_result</code>: Total phosphorus concentration in lake
+water, measured in µg/L.</p>
+<p><code>ptl_qa_flag</code>: Laboratory quality assurance flag
+indicating potential issues with the total phosphorus measurement.</p>
+<p><code>date_col</code>: Date of sample collection.</p>
+<p><code>pctcrop2021</code>: Percentage of watershed area classified as
+cultivated crops (NLCD 2021 Class 82).</p>
+<p><code>pcthay2021</code>: Percentage of watershed area classified as
+pasture/hay (NLCD 2021 Class 81).</p>
+<p><code>pcturbop2021</code>: Percentage of watershed area classified as
+developed open space (NLCD 2021 Class 21).</p>
+<p><code>pcturblo2021</code>: Percentage of watershed area classified as
+low-intensity developed land (NLCD 2021 Class 22).</p>
+<p><code>pcturbmd2021</code>: Percentage of watershed area classified as
+medium-intensity developed land (NLCD 2021 Class 23).</p>
+<p><code>pcturbhi2021</code>: Percentage of watershed area classified as
+high-intensity developed land (NLCD 2021 Class 24).</p>
+<p><code>wsareasqkm</code>: Total watershed area, measured in square
+kilometers (km²).</p>
+<p><code>precip9120</code>: Mean annual precipitation within the
+watershed based on the 1991–2020 climate normals (mm).</p>
+<p><code>tmean9120</code>: Mean annual air temperature within the
+watershed based on the 1991–2020 climate normals (°C).</p>
+<p><code>agricultural_pct</code>: Percentage of watershed area
+classified as agricultural land, calculated as the sum of cultivated
+crops and pasture/hay percentages.</p>
+<p><code>developed_pct</code>: Percentage of watershed area classified
+as developed land, calculated as the sum of developed open space,
+low-intensity, medium-intensity, and high-intensity developed land
+percentages.</p>
+<p><code>secchi_depth</code>: Indicator of water transparency,
+calculated as the average of the Secchi disk disappearance and
+reappearance depths (m).</p>
 </div>
 
 
