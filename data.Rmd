@@ -1,0 +1,318 @@
+---
+title: "Data Cleaning and Data Quality"
+output: html_document
+---
+
+
+## Data Sources
+
+The data used in this project were obtained from the 2022 [National Lakes Assessment (NLA)](https://www.epa.gov/national-aquatic-resource-surveys/nla). It is a nationwide survey conducted by the U.S. Environmental Protection Agency (EPA) in collaboration with state, Tribal, and other partners. As part of the National Aquatic Resource Surveys (NARS), the NLA is conducted every five years to assess the biological, chemical, physical, and recreational conditions of lakes, ponds, and reservoirs across the contiguous United States. Eligible water bodies were required to have a surface area greater than 1 hectare, a minimum depth of 1 meter, at least 0.1 hectare of open water, and a minimum water retention time of one week. The survey uses a stratified probability-based sampling design to provide nationally and regionally representative estimates of lake conditions. In 2022, field teams sampled 981 lakes using [standardized sampling procedures](https://www.epa.gov/national-aquatic-resource-surveys/national-lakes-assessment-2022-technical-support-document). 
+
+For this project, we used four publicly available datasets from the NLA 2022 data release: Site Information, Water Chemistry, Secchi, and Landscape [Data](https://www.epa.gov/national-aquatic-resource-surveys/data-national-aquatic-resource-surveys). These datasets provide information on lake characteristics, nutrient concentrations, water clarity, and surrounding watershed land use. 
+
+1. **Site Information**
+
+This dataset contains geographic location and physical characteristics of sampled lakes, along with information about the survey design. Key variables include sampling coordinates, lake surface area, lake origin, and index-site depth. It also provides ecoregion classifications and survey weights. These variables are useful for mapping sampling locations, examining regional differences, and accounting for lake characteristics in regression analysis. 
+
+2. **Water Chemistry**
+
+This dataset includes laboratory measurements of various water quality parameters, such as nutrients, pH, and other chemical characteristics. Our analysis focuses on total nitrogen and total phosphorus concentrations as two primary indicators of nutrient levels in lakes. The dataset also has quality assurance flags, which can be used to assess the reliability of the measurements. 
+
+3. **Secchi**
+
+The dataset provides measurements of lake water clarity obtained using a Secchi disk that is lowered into the water to assess transparency. Relevant variables are the depths at which the disk disappears and reappears, along with an indicator of whether the lake bottom remains visible. 
+
+4. **Landscape Data**
+
+This dataset contains geographic and environmental characteristics of lake watersheds, including land cover, climate, soil, and other watershed-level measures. For this project, we uses agricultural and develop land use measures based on watershed land cover percentages derived from the [2021 National Land Cover Database](https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description). Agricultural land use includes cultivated crops and pasture/hay, while developed land use includes areas with varying levels of development intensity. 
+
+
+
+### Definition of Variables
+
+`uid`: Unique identifier for each sampling site/visit.
+
+`site_id`: Unique identifier assigned to a sampling site within a specific NLA survey cycle.
+
+`visit_no`: Sequential number of visits to a sampling site (1 = first visit; 2 = second visit).
+
+`index_lat_dd`: Latitude of the lake's index sampling site in decimal degrees.
+
+`index_lon_dd`: Longitude of the lake's index sampling site in decimal degrees.
+
+`ag_eco9`: Categorical variable identifying one of nine aggregated ecological regions in the United States.
+
+`ag_eco9_nm`: Full name of the nine-level ecological region.
+
+`area_ha`: Surface area of the lake, measured in hectares (ha). 
+
+`lake_orgn`: Lake origin, classified as natural, man-made, uncertain, or unknown.
+
+`index_site_depth`: Water depth at the lake's index sampling site, measured in meters (m).
+
+`wgt_tp_core_nla`: Survey weight for estimating characteristics of the NLA target lake population, accounting for the sampling design and nonresponse.
+
+`stratum`: Sampling stratum used in the NLA survey design.
+
+`disappears`: Depth at which the Secchi disk disappears from view when lowered into the water (m).
+
+`reappears`: Depth at which the Secchi disk becomes visible again when raised through the water (m).
+
+`clear_to_bottom`: Indicator of whether the Secchi disk remains visible at the lake bottom (Y = Yes).
+
+`ntl_result`: Total nitrogen concentration in lake water, measured in mg N/L.
+
+`ntl_qa_flag`: Laboratory quality assurance flag indicating potential issues with the total nitrogen measurement.
+
+`ptl_result`: Total phosphorus concentration in lake water, measured in µg/L.
+
+`ptl_qa_flag`: Laboratory quality assurance flag indicating potential issues with the total phosphorus measurement.
+
+`date_col`: Date of sample collection.
+
+`pctcrop2021`: Percentage of watershed area classified as cultivated crops (NLCD 2021 Class 82).
+
+`pcthay2021`: Percentage of watershed area classified as pasture/hay (NLCD 2021 Class 81).
+
+`pcturbop2021`: Percentage of watershed area classified as developed open space (NLCD 2021 Class 21).
+
+`pcturblo2021`: Percentage of watershed area classified as low-intensity developed land (NLCD 2021 Class 22).
+
+`pcturbmd2021`: Percentage of watershed area classified as medium-intensity developed land (NLCD 2021 Class 23).
+
+`pcturbhi2021`: Percentage of watershed area classified as high-intensity developed land (NLCD 2021 Class 24).
+
+`wsareasqkm`: Total watershed area, measured in square kilometers (km²).
+
+`precip9120`: Mean annual precipitation within the watershed based on the 1991–2020 climate normals (mm).
+
+`tmean9120`: Mean annual air temperature within the watershed based on the 1991–2020 climate normals (°C).
+
+`agricultural_pct`: Percentage of watershed area classified as agricultural land, calculated as the sum of cultivated crops and pasture/hay percentages.
+$$
+\text{Agricultural land } (\%) = \text{Cropland } (\%) + \text{Pasture/Hay } (\%)
+$$
+
+`developed_pct`: Percentage of watershed area classified as developed land, calculated as the sum of developed open space, low-intensity, medium-intensity, and high-intensity developed land percentages. 
+$$
+\begin{aligned}
+\text{Developed land } (\%) ={}& 
+\text{Developed Open Space } (\%)\\
+&+ \text{Developed Low Intensity } (\%)\\
+&+ \text{Developed Medium Intensity } (\%)\\
+&+ \text{Developed High Intensity } (\%)
+\end{aligned}
+$$
+
+`secchi_depth`: Indicator of water transparency, calculated as the average of the Secchi disk disappearance and reappearance depths (m).
+$$
+\text{Secchi depth} = \frac{\text{Disappears} + \text{Reappears}}{2}
+$$
+
+
+## Data Import and Cleaning
+
+To begin with, we downloaded the csv files of the four datasets and imported them using `read_csv()`. Missing values represented by “NA”, “.”, or empty strings were converted to `NA`, and variable names were standardized using `janitor::clean_names()` to ensure consistent naming conventions and readability. We then used `select()` to retain variables relevant to our research questions, including water quality measurements, watershed land use, sampling locations, sampling design information, and potential covariates (e.g. lake characteristics and climate information). Key identifiers for sampling visits and sampling sites (`uid` and `site_id`) were also kept for merging the datasets. 
+
+For merging datasets, we first joined the `waterchem`, `secchi`, and `siteinfo` datasets via the unique identifier for sampling visit, `uid`. Then, the identifier for sampling sites, `site_id` was used to join the `landscape` dataset. `left_join()` was applied to keep all records from the primary dataset while incorporating relevant information from the other datasets. The merged dataset has 1,225 observations in total. 
+
+To select the analytical sample, we included only the first sampling visit (`visit_no = 1`) for each site. According to the EPA NLA 2022 Technical Support Document, some sites were revisited to assess within-year sampling variability. We therefore selected only the first visit to avoid repeated observations from the same site. Additionally, we restricted the sample to observations with positive sampling weights (`wgt_tp_core_nla > 0`) to include sites eligible for NLA target population estimation and exclude those with zero weights that are not used for population estimates. The final sample size is `nrow(nla_merged)`. 
+
+The exposure variables were constructed using six land cover classification variables from the dataset. `Agricultural_pct` (agricultural land use percentage) was calculated by summing `pctcrop2021` and `pcthay2021`. `Developed_pct` (developed land use percentage) was gained by combining `pcturbop2021`, `pcturblo2021`, `pcturbmd2021`, and `pcturbhi2021`. These two exposure variables were rounded to two decimal places and represent the overall proportions of agricultural and developed land with each lake watershed. 
+
+For nutrient concentrations, `ntl_result` and `ptl_result` were currently kept as outcome variables without further modification. For water clarity, `secchi_depth` was calculated as the average of `disappears` and `reappears`. However, in some cases, the Secchi disk remained visible when it reached the lake bottom, preventing a complete measurement of Secchi depth. These observations are considered as right-censored. Therefore, we would excluded observations flagged as clear to bottom (`clear_to_bottom == “Y”`) from subsequent analyses of `secchi_depth` to avoid treating these bottom-limited measurements as actual water clarity values. 
+
+```{r}
+library(tidyverse)
+
+# Load datasets
+siteinfo = 
+  read.csv("data/nla22_siteinfo.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, area_ha, lake_orgn, index_site_depth, wgt_tp_core_nla, stratum)
+
+secchi = 
+  read.csv("data/nla22_secchi.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(uid, disappears, reappears, clear_to_bottom)
+
+waterchem = 
+  read.csv("data/nla22_waterchem_wide.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(uid, site_id, visit_no, ntl_result, ntl_qa_flag, ntl_nars_flag, ptl_result, ptl_qa_flag, ptl_nars_flag, date_col)
+
+landscape = 
+  read.csv("data/nla2022_landscape_wide_0.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(site_id, pctcrop2021, pcthay2021, pcturbop2021, pcturblo2021, pcturbmd2021, pcturbhi2021, wsareasqkm, precip9120, tmean9120)
+
+# Merge datasets
+nla_merged = 
+  waterchem |> 
+  left_join(secchi, by = "uid") |> 
+  left_join(siteinfo, by = "uid") |>
+  left_join(landscape, by = "site_id") |> 
+# Select analytical sample
+  filter(
+    visit_no == 1, 
+    wgt_tp_core_nla > 0
+  ) |> 
+# Construct and clean variables
+  mutate(
+  # Exposures
+    agricultural_pct = round(pctcrop2021 + pcthay2021, 2),  
+    developed_pct = round(pcturbop2021 + pcturblo2021 + pcturbmd2021 + pcturbhi2021, 2), 
+  # Secchi measurement
+    secchi_depth = (disappears + reappears)/2
+  )
+```
+
+
+## Data Quality
+
+### Missing Data Summary
+
+Overall, the analytical dataset showed very low levels of missingness. Both exposure variables had no missing values, while the three water quality outcomes had missingness ranging from 0.1% to 1.1%. Most other covariates were complete, indicating good overall data completeness.
+
+```{r}
+nla_merged |>
+  select(
+    agricultural_pct, developed_pct,
+    ntl_result, ptl_result, secchi_depth,
+    area_ha, index_site_depth, lake_orgn,
+    ag_eco9, wsareasqkm, precip9120, tmean9120
+  ) |>
+  summarise(
+    across(everything(), ~ sum(is.na(.x)))
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Variable",
+    values_to = "Missing (n)"
+  ) |>
+  mutate(
+    `Available (n)` = nrow(nla_merged) - `Missing (n)`,
+    `Missing (%)` = round(
+      `Missing (n)` / nrow(nla_merged) * 100, 1
+    )
+  ) |>
+  select(Variable, `Available (n)`,
+         `Missing (n)`, `Missing (%)`) |>
+  knitr::kable(
+    caption = "Table 1. Missingness of Key Variables"
+  )
+```
+
+### Water Chemistry QA Flags
+
+We examined laboratory QA flags and NARS quality flags for total nitrogen (TN) and total phosphorus (TP). Most observations had no NARS quality flags (88.5% for TN and 87.2% for TP). Shipping time exceedance (`S`) was the most common issue, affecting approximately 11% of observations for both outcomes.Other flags, including holding time exceedance (`H`), estimated values (`L`), and quality-related issues (`Q`), were less common. 
+
+Since flagged observations are not necessarily invalid, we will consider including available TN and TP measurements in the primary analyses and conducting sensitivity analyses excluding observations with selected quality-related flags to assess whether these issues affect the results.
+
+```{r}
+nla_merged |>
+  select(
+    any_of(c(
+      "ntl_qa_flag", "ptl_qa_flag",
+      "ntl_nars_flag", "ptl_nars_flag"
+    ))
+  ) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Flag type",
+    values_to = "Flag"
+  ) |>
+  mutate(
+    Flag = replace_na(Flag, "(blank / NA)")
+  ) |>
+  count(`Flag type`, Flag, name = "Count") |>
+  group_by(`Flag type`) |>
+  mutate(
+    `Percentage (%)` = round(
+      Count / sum(Count) * 100, 1
+    )
+  ) |>
+  ungroup() |>
+  knitr::kable(
+    caption = "Table 2. Water Chemistry Quality Flags"
+  )
+```
+
+### Secchi Depth Measurement Quality
+
+Among total observations of 981, 970 had available Secchi depth measurements, including 82 (8.4%) flagged as clear to bottom. After excluding these right-censored observations, 888 (90.5%) remained for Secchi depth analyses, which is a relatively reasonable sample size. However, this exclusion may introduce selection bias if clear-to-bottom observations are more common in shallower lakes. 
+
+```{r}
+nla_merged |>
+  summarise(
+    `Total observations` = n(),
+    `Available Secchi measurements` =
+      sum(!is.na(secchi_depth)),
+    `Clear-to-bottom observations` =
+      sum(
+        clear_to_bottom %in% "Y" &
+        !is.na(secchi_depth)
+      ),
+    `Usable Secchi measurements` =
+      sum(
+        !(clear_to_bottom %in% "Y") &
+        !is.na(secchi_depth)
+      )
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Category",
+    values_to = "Count"
+  ) |>
+  knitr::kable(
+    caption = "Table 3. Secchi Depth Quality"
+  )
+```
+
+### Data Validity Checks
+
+Data validity checks identified no values outside the expected ranges for agricultural and developed land use percentages, TN and TP concentrations, or Secchi depth, indicating good overall data validity.
+
+```{r}
+nla_merged |>
+  summarise(
+    `Agricultural land outside 0-100%` =
+      sum(
+        agricultural_pct < 0 |
+        agricultural_pct > 100,
+        na.rm = TRUE
+      ),
+    `Developed land outside 0-100%` =
+      sum(
+        developed_pct < 0 |
+        developed_pct > 100,
+        na.rm = TRUE
+      ),
+    `Combined land use above 100%` =
+      sum(
+        agricultural_pct + developed_pct > 100,
+        na.rm = TRUE
+      ),
+    `Negative TN concentration` =
+      sum(ntl_result < 0, na.rm = TRUE),
+    `Negative TP concentration` =
+      sum(ptl_result < 0, na.rm = TRUE),
+    `Nonpositive Secchi depth` =
+      sum(secchi_depth <= 0, na.rm = TRUE)
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Quality Check",
+    values_to = "Flagged Observations"
+  ) |>
+  knitr::kable(
+    caption = "Table 4. Data Validity Checks"
+  )
+```
+
+
+
+
+
+
