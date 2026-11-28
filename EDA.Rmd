@@ -1,0 +1,147 @@
+---
+title: "Exploratory Data Analysis"
+output: html_document
+---
+
+```{r, fig.width=16, fig.height=15, out.width="100%"}
+library(tidyverse)
+library(patchwork)
+
+make_scatter = function(data, x, y, title, x_label, y_label) {
+  data |>
+    filter(!is.na(.data[[y]])) |>
+    ggplot(aes(x = .data[[x]], y = .data[[y]])) +
+    geom_point(alpha = 0.4) +
+    geom_smooth(method = "loess", se = FALSE) + 
+    labs(
+      title = title,
+      x = x_label,
+      y = y_label
+    ) +
+    theme_minimal()
+}
+
+p1 = 
+  nla_merged |> 
+  filter(!is.na(ntl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "ntl_result",
+  "Agricultural Land Use vs. Total Nitrogen",
+  "Agricultural Land Use (%)", "Total Nitrogen (mg N/L)"
+  )
+
+p2 = 
+  nla_merged |> 
+  filter(!is.na(ptl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "ptl_result",
+  "Agricultural Land Use vs. Total Phosphorus",
+  "Agricultural Land Use (%)", "Total Phosphorus (µg P/L)"
+  )
+
+p3 = 
+  nla_merged |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  make_scatter("agricultural_pct", "secchi_depth",
+  "Agricultural Land Use vs. Secchi Depth",
+  "Agricultural Land Use (%)", "Secchi Depth (m)")
+
+p4 = 
+  nla_merged |> 
+  filter(!is.na(ntl_result)) |> 
+  make_scatter("developed_pct", "ntl_result",
+  "Developed Land Use vs. Total Nitrogen",
+  "Developed Land Use (%)", "Total Nitrogen (mg N/L)")
+
+p5 = 
+  nla_merged |> 
+  filter(!is.na(ptl_result)) |> 
+  make_scatter("developed_pct", "ptl_result",
+  "Developed Land Use vs. Total Phosphorus",
+  "Developed Land Use (%)", "Total Phosphorus (µg P/L)")
+
+p6 = 
+  nla_merged |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  make_scatter("developed_pct", "secchi_depth",
+  "Developed Land Use vs. Secchi Depth",
+  "Developed Land Use (%)", "Secchi Depth (m)")
+
+(p1 | p4) /
+(p2 | p5) /
+(p3 | p6)
+```
+
+```{r, fig.width=16, fig.height=15, out.width="100%"}
+p11 = 
+  nla_merged |> 
+  filter(!is.na(ntl_result)) |> 
+  mutate(log_tn = log(ntl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "log_tn",
+  "Agricultural Land Use vs. Log-transformed TN",
+  "Agricultural Land Use (%)", "Log(Total Nitrogen)"
+  )
+
+p22 = 
+  nla_merged |> 
+  filter(!is.na(ptl_result)) |> 
+  mutate(log_tp = log(ptl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "log_tp",
+  "Agricultural Land Use vs. Log-transformed TP",
+  "Agricultural Land Use (%)", "Log(Total Phosphorus)"
+  )
+
+p33 = 
+  nla_merged |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  mutate(log_secchi = log(secchi_depth)) |> 
+  make_scatter("agricultural_pct", "log_secchi",
+  "Agricultural Land Use vs. Log-transformed Secchi Depth",
+  "Agricultural Land Use (%)", "Log(Secchi Depth)")
+
+p44 = 
+  nla_merged |> 
+  filter(!is.na(ntl_result)) |> 
+  mutate(log_tn = log(ntl_result)) |> 
+  make_scatter(
+  "developed_pct", "log_tn",
+  "Developed Land Use vs. Log-transformed TN",
+  "Developed Land Use (%)", "Log(Total Nitrogen)"
+  )
+
+p55 = 
+  nla_merged |> 
+  filter(!is.na(ptl_result)) |> 
+  mutate(log_tp = log(ptl_result)) |> 
+  make_scatter(
+  "developed_pct", "log_tp",
+  "Developed Land Use vs. Log-transformed TP",
+  "Developed Land Use (%)", "Log(Total Phosphorus)"
+  )
+
+p66 = 
+  nla_merged |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  mutate(log_secchi = log(secchi_depth)) |> 
+  make_scatter("developed_pct", "log_secchi",
+  "Developed Land Use vs. Log-transformed Secchi Depth",
+  "Developed Land Use (%)", "Log(Secchi Depth)")
+
+(p11 | p44) /
+(p22 | p55) /
+(p33 | p66)
+```
