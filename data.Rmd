@@ -317,6 +317,26 @@ nla_merged |>
 
 
 
+Finally, we created separate analytical datasets for the three water quality outcomes. Observations with missing TN and TP concentrations were excluded from datasets `tn_analysis` and `tp_analysis`, respectively. For dataset `secchi_analysis`, we excluded `clear_to_bottom == "Y"` observations. 
+
+```{r}
+# Total nitrogen
+tn_analysis = nla_merged |>
+  filter(!is.na(ntl_result))
+
+# Total phosphorus
+tp_analysis = nla_merged |>
+  filter(!is.na(ptl_result))
+
+# Secchi depth
+secchi_analysis = nla_merged |>
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  )
+```
+
+
 
 
 

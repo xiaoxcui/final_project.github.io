@@ -1047,6 +1047,26 @@ validity.</p>
 </tr>
 </tbody>
 </table>
+<p>Finally, we created separate analytical datasets for the three water
+quality outcomes. Observations with missing TN and TP concentrations
+were excluded from datasets <code>tn_analysis</code> and
+<code>tp_analysis</code>, respectively. For dataset
+<code>secchi_analysis</code>, we excluded
+<code>clear_to_bottom == &quot;Y&quot;</code> observations.</p>
+<pre class="r"><code># Total nitrogen
+tn_analysis = nla_merged |&gt;
+  filter(!is.na(ntl_result))
+
+# Total phosphorus
+tp_analysis = nla_merged |&gt;
+  filter(!is.na(ptl_result))
+
+# Secchi depth
+secchi_analysis = nla_merged |&gt;
+  filter(
+    !(clear_to_bottom %in% &quot;Y&quot;), 
+    !is.na(secchi_depth)
+  )</code></pre>
 </div>
 </div>
 
