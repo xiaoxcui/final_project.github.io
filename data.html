@@ -431,8 +431,6 @@ region.</p>
 (ha).</p>
 <p><code>lake_orgn</code>: Lake origin, classified as natural, man-made,
 uncertain, or unknown.</p>
-<p><code>index_site_depth</code>: Water depth at the lake’s index
-sampling site, measured in meters (m).</p>
 <p><code>wgt_tp_core_nla</code>: Survey weight for estimating
 characteristics of the NLA target lake population, accounting for the
 sampling design and nonresponse.</p>
@@ -448,10 +446,19 @@ remains visible at the lake bottom (Y = Yes).</p>
 measured in mg N/L.</p>
 <p><code>ntl_qa_flag</code>: Laboratory quality assurance flag
 indicating potential issues with the total nitrogen measurement.</p>
+<p><code>ntl_nars_flag</code>: Data quality flag assigned by the
+National Aquatic Resource Surveys (NARS) for total nitrogen measurements
+(<code>ND</code> = Non-detect; <code>L</code> = Estimated value;
+<code>Q</code> = Quality-related issue; <code>S</code> = Shipping time
+exceeded; <code>H</code> = Holding time exceeded; <code>NR</code> = No
+laboratory result for the analyte).</p>
 <p><code>ptl_result</code>: Total phosphorus concentration in lake
 water, measured in µg/L.</p>
 <p><code>ptl_qa_flag</code>: Laboratory quality assurance flag
 indicating potential issues with the total phosphorus measurement.</p>
+<p><code>ptl_nars_flag</code>: Data quality flag assigned by the
+National Aquatic Resource Surveys (NARS) for total phosphorus
+measurements (same labels as `ntl_nars_flag).</p>
 <p><code>date_col</code>: Date of sample collection.</p>
 <p><code>pctcrop2021</code>: Percentage of watershed area classified as
 cultivated crops (NLCD 2021 Class 82).</p>
@@ -590,7 +597,7 @@ the dataset.</p>
 siteinfo = 
   read.csv(&quot;data/nla22_siteinfo.csv&quot;, na = c(&quot;NA&quot;, &quot;.&quot;, &quot;&quot;)) |&gt;
   janitor::clean_names() |&gt; 
-  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, area_ha, lake_orgn, index_site_depth, wgt_tp_core_nla, stratum)
+  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, area_ha, lake_orgn, wgt_tp_core_nla, stratum)
 
 secchi = 
   read.csv(&quot;data/nla22_secchi.csv&quot;, na = c(&quot;NA&quot;, &quot;.&quot;, &quot;&quot;)) |&gt;
@@ -640,8 +647,8 @@ completeness.</p>
   select(
     agricultural_pct, developed_pct,
     ntl_result, ptl_result, secchi_depth,
-    area_ha, index_site_depth, lake_orgn,
-    ag_eco9, wsareasqkm, precip9120, tmean9120
+    area_ha, lake_orgn, ag_eco9, wsareasqkm,
+    precip9120, tmean9120
   ) |&gt;
   summarise(
     across(everything(), ~ sum(is.na(.x)))
@@ -710,36 +717,30 @@ completeness.</p>
 <td align="right">0.0</td>
 </tr>
 <tr class="odd">
-<td align="left">index_site_depth</td>
-<td align="right">980</td>
-<td align="right">1</td>
-<td align="right">0.1</td>
-</tr>
-<tr class="even">
 <td align="left">lake_orgn</td>
 <td align="right">981</td>
 <td align="right">0</td>
 <td align="right">0.0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">ag_eco9</td>
 <td align="right">981</td>
 <td align="right">0</td>
 <td align="right">0.0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">wsareasqkm</td>
 <td align="right">981</td>
 <td align="right">0</td>
 <td align="right">0.0</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">precip9120</td>
 <td align="right">981</td>
 <td align="right">0</td>
 <td align="right">0.0</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">tmean9120</td>
 <td align="right">981</td>
 <td align="right">0</td>

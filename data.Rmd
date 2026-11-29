@@ -183,8 +183,8 @@ nla_merged |>
   select(
     agricultural_pct, developed_pct,
     ntl_result, ptl_result, secchi_depth,
-    area_ha, index_site_depth, lake_orgn,
-    ag_eco9, wsareasqkm, precip9120, tmean9120
+    area_ha, lake_orgn, ag_eco9, wsareasqkm,
+    precip9120, tmean9120
   ) |>
   summarise(
     across(everything(), ~ sum(is.na(.x)))
