@@ -549,6 +549,32 @@ right-censored. Therefore, we would excluded observations flagged as
 clear to bottom (<code>clear_to_bottom == “Y”</code>) from subsequent
 analyses of <code>secchi_depth</code> to avoid treating these
 bottom-limited measurements as actual water clarity values.</p>
+<p>Potential covariates were identified based on prior literature and
+hypothesized relationships. Climate influences land-use suitability and
+spatial patterns, and precipitation and temperature affect nutrient
+transport runoff, biogeochemical processes, and water clarity. Previous
+studies also showed that climatic variables are important determinants
+of lake nutrient concentrations and transparency (<a href="https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471">Rose
+et al., 2017</a>; <a href="https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2022JG007227">Sabo
+et al., 2023</a>). In addition, lake and watershed characteristics may
+be potential confounders since they are associated with both land use
+and water quality. Natural lakes and reservoirs differ in surrounding
+agricultural and developed land use, nutrient concentrations, and water
+clarity (<a href="https://www.tandfonline.com/doi/full/10.1080/20442041.2017.1293317">Doubek
+&amp; Carey, 2017</a>). Watershed area and lake size may also be
+associated with land use patterns and influence nutrient transport,
+retention, and water quality (<a href="https://esajournals.onlinelibrary.wiley.com/doi/10.1890/14-0935.1">Read
+et al., 2015</a>; <a href="https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471">Rose
+et al., 2017</a>). Previous studies demonstrated that associations
+between watershed land use and lake nutrient concentrations vary across
+geographic regions (<a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0135454">Soranno
+et al., 2015</a>; <a href="https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.2187">Stachelek
+et al., 2020</a>). Therefore, historical climate variable such as
+<code>precip9120</code> and <code>tmean9120</code>, ecoregion
+information <code>ag_eco9</code> and <code>ag_eco9_nm</code>, as well as
+lake and watershed characteristics such as <code>lake_orgn</code>,
+<code>area_ha</code> and <code>wsareasqkm</code> were also included in
+the dataset.</p>
 <pre class="r"><code>library(tidyverse)</code></pre>
 <pre><code>## ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ## ✔ dplyr     1.2.1     ✔ readr     2.2.0

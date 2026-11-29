@@ -48,8 +48,6 @@ This dataset contains geographic and environmental characteristics of lake water
 
 `lake_orgn`: Lake origin, classified as natural, man-made, uncertain, or unknown.
 
-`index_site_depth`: Water depth at the lake's index sampling site, measured in meters (m).
-
 `wgt_tp_core_nla`: Survey weight for estimating characteristics of the NLA target lake population, accounting for the sampling design and nonresponse.
 
 `stratum`: Sampling stratum used in the NLA survey design.
@@ -64,9 +62,13 @@ This dataset contains geographic and environmental characteristics of lake water
 
 `ntl_qa_flag`: Laboratory quality assurance flag indicating potential issues with the total nitrogen measurement.
 
+`ntl_nars_flag`: Data quality flag assigned by the National Aquatic Resource Surveys (NARS) for total nitrogen measurements (`ND` = Non-detect; `L` = Estimated value; `Q` = Quality-related issue; `S` = Shipping time exceeded; `H` = Holding time exceeded; `NR` = No laboratory result for the analyte).
+
 `ptl_result`: Total phosphorus concentration in lake water, measured in µg/L.
 
 `ptl_qa_flag`: Laboratory quality assurance flag indicating potential issues with the total phosphorus measurement.
+
+`ptl_nars_flag`: Data quality flag assigned by the National Aquatic Resource Surveys (NARS) for total phosphorus measurements (same labels as `ntl_nars_flag). 
 
 `date_col`: Date of sample collection.
 
@@ -122,6 +124,8 @@ The exposure variables were constructed using six land cover classification vari
 
 For nutrient concentrations, `ntl_result` and `ptl_result` were currently kept as outcome variables without further modification. For water clarity, `secchi_depth` was calculated as the average of `disappears` and `reappears`. However, in some cases, the Secchi disk remained visible when it reached the lake bottom, preventing a complete measurement of Secchi depth. These observations are considered as right-censored. Therefore, we would excluded observations flagged as clear to bottom (`clear_to_bottom == “Y”`) from subsequent analyses of `secchi_depth` to avoid treating these bottom-limited measurements as actual water clarity values. 
 
+Potential covariates were identified based on prior literature and hypothesized relationships. Climate influences land-use suitability and spatial patterns, and precipitation and temperature affect nutrient transport runoff, biogeochemical processes, and water clarity. Previous studies also showed that climatic variables are important determinants of lake nutrient concentrations and transparency ([Rose et al., 2017](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471); [Sabo et al., 2023](https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2022JG007227)). In addition, lake and watershed characteristics may be potential confounders since they are associated with both land use and water quality. Natural lakes and reservoirs differ in surrounding agricultural and developed land use, nutrient concentrations, and water clarity ([Doubek & Carey, 2017](https://www.tandfonline.com/doi/full/10.1080/20442041.2017.1293317)). Watershed area and lake size may also be associated with land use patterns and influence nutrient transport, retention, and water quality ([Read et al., 2015](https://esajournals.onlinelibrary.wiley.com/doi/10.1890/14-0935.1); [Rose et al., 2017](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471)). Previous studies demonstrated that associations between watershed land use and lake nutrient concentrations vary across geographic regions ([Soranno et al., 2015](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0135454); [Stachelek et al., 2020](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.2187)). Therefore, historical climate variable such as `precip9120` and `tmean9120`, ecoregion information `ag_eco9` and `ag_eco9_nm`, as well as lake and watershed characteristics such as `lake_orgn`, `area_ha` and `wsareasqkm` were also included in the dataset. 
+
 ```{r}
 library(tidyverse)
 
@@ -129,7 +133,7 @@ library(tidyverse)
 siteinfo = 
   read.csv("data/nla22_siteinfo.csv", na = c("NA", ".", "")) |>
   janitor::clean_names() |> 
-  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, area_ha, lake_orgn, index_site_depth, wgt_tp_core_nla, stratum)
+  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, area_ha, lake_orgn, wgt_tp_core_nla, stratum)
 
 secchi = 
   read.csv("data/nla22_secchi.csv", na = c("NA", ".", "")) |>
