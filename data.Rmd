@@ -334,6 +334,11 @@ secchi_analysis = nla_merged |>
     !(clear_to_bottom %in% "Y"), 
     !is.na(secchi_depth)
   )
+
+dir.create("data/data_analysis", showWarnings = FALSE)
+saveRDS(tn_analysis, "data/data_analysis/tn_analysis.rds")
+saveRDS(tn_analysis, "data/data_analysis/tp_analysis.rds")
+saveRDS(tn_analysis, "data/data_analysis/secchi_analysis.rds")
 ```
 
 
