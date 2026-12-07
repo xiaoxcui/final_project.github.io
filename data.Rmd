@@ -337,8 +337,8 @@ secchi_analysis = nla_merged |>
 
 dir.create("data/data_analysis", showWarnings = FALSE)
 saveRDS(tn_analysis, "data/data_analysis/tn_analysis.rds")
-saveRDS(tn_analysis, "data/data_analysis/tp_analysis.rds")
-saveRDS(tn_analysis, "data/data_analysis/secchi_analysis.rds")
+saveRDS(tp_analysis, "data/data_analysis/tp_analysis.rds")
+saveRDS(secchi_analysis, "data/data_analysis/secchi_analysis.rds")
 ```
 
 
