@@ -1,0 +1,29 @@
+---
+title: "Watershed Land Use and Lake Water Quality in the United States: An Analysis of EPA NLA 2022 Data"
+output: html_document
+---
+
+## Welcome
+
+![](images/lake.jpg){width=100%}
+
+Across the United States, lakes form a diverse freshwater landscape, from the vast waters of Lake Superior to the intimate shores of Walden Pond—are integral to the country’s ecological and cultural landscape. But what lies beyond their shores may help explain differences in the waters themselves. How does land use within lake watersheds relate to nutrient concentrations and water clarity?
+
+We focus on agricultural and developed land because they represent distinct forms of human activity within lake watersheds. Comparing them allows us to examine whether different land-use patterns are associated with different water-quality profiles. Total nitrogen and total phosphorus capture nutrient concentrations, while Secchi depth measures water clarity. Together, these outcomes provide complementary perspectives on lake conditions.
+
+---
+
+## Data Sources
+
+We use four publicly available datasets from the [EPA National Lakes Assessment 2022](https://www.epa.gov/national-aquatic-resource-surveys/data-national-aquatic-resource-surveys):
+
+- NLA 2022 Landscape Data
+- NLA 2022 Water Chemistry
+- NLA 2022 Secchi Data
+- NLA 2022 Site Information
+
+Explore our [Data](data.html), [Exploratory Data Analysis](EDA.html), and [Project Report](report.html) for more details.
+
+---
+
+## Screencast
