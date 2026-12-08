@@ -541,6 +541,111 @@ approximately linear, although some curvature remained. The
 relationships with developed land use also became easier to visualize,
 but most observations were still concentrated at lower developed land
 use percentages, and some nonliner patterns were still apparent.</p>
+<div id="distributions-of-land-use-and-water-quality"
+class="section level2">
+<h2>Distributions of land use and water quality</h2>
+<pre class="r"><code>eda_long &lt;- nla_merged |&gt;
+  transmute(
+    longitude = index_lon_dd,
+    latitude = index_lat_dd,
+    `Agricultural land (%)` = agricultural_pct,
+    `Developed land (%)` = developed_pct,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% &quot;Y&quot;, NA_real_, secchi_depth
+    )
+  ) |&gt;
+  pivot_longer(
+    cols = -c(longitude, latitude),
+    names_to = &quot;variable&quot;,
+    values_to = &quot;value&quot;
+  ) |&gt;
+  filter(!is.na(value)) |&gt;
+  mutate(variable = forcats::fct_inorder(variable))
+
+ggplot(eda_long, aes(x = value)) +
+  geom_histogram(bins = 30, fill = &quot;#287C83&quot;, color = &quot;white&quot;) +
+  facet_wrap(vars(variable), scales = &quot;free&quot;, ncol = 3) +
+  labs(x = NULL, y = &quot;Number of sampled lakes&quot;) +
+  theme_minimal(base_size = 12)</code></pre>
+<p><img src="EDA_files/figure-html/histograms-1.png" alt="" width="1056" /></p>
+<p>The histograms show the distributions of watershed agricultural and
+developed land percentages, total nitrogen, total phosphorus, and Secchi
+depth across sampled lakes. Each panel uses its own axis scales.</p>
+</div>
+<div id="geographic-patterns" class="section level2">
+<h2>Geographic patterns</h2>
+<pre class="r"><code>us_states &lt;- ggplot2::map_data(&quot;state&quot;)
+
+lake_map_data &lt;- eda_long |&gt;
+  filter(
+    between(longitude, -125, -66),
+    between(latitude, 24, 50)
+  ) |&gt;
+  group_by(variable) |&gt;
+  mutate(percentile = 100 * percent_rank(value)) |&gt;
+  ungroup()
+
+ggplot() +
+  geom_polygon(
+    data = us_states,
+    aes(x = long, y = lat, group = group),
+    fill = &quot;grey94&quot;, color = &quot;white&quot;, linewidth = 0.25
+  ) +
+  geom_point(
+    data = lake_map_data,
+    aes(x = longitude, y = latitude, color = percentile),
+    size = 1.3, alpha = 0.85
+  ) +
+  facet_wrap(vars(variable), ncol = 2) +
+  coord_quickmap(xlim = c(-125, -66), ylim = c(24, 50)) +
+  scale_color_viridis_c(limits = c(0, 100)) +
+  labs(
+    title = &quot;Watershed land use and water quality at sampled lakes&quot;,
+    color = &quot;Percentile\nwithin panel&quot;,
+    caption = &quot;Each point represents a sampled lake with an available value.&quot;
+  ) +
+  theme_void(base_size = 11) +
+  theme(legend.position = &quot;bottom&quot;)</code></pre>
+<p><img src="EDA_files/figure-html/lake-maps-1.png" alt="" width="1056" /></p>
+<p>Each point represents a sampled lake in the contiguous United States.
+Colors show the percentile of each measure among the lakes displayed in
+that panel.</p>
+</div>
+<div id="water-quality-across-epa-ecoregions" class="section level2">
+<h2>Water quality across EPA ecoregions</h2>
+<pre class="r"><code>nla_merged |&gt;
+  transmute(
+    ecoregion = ag_eco9_nm,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% &quot;Y&quot;, NA_real_, secchi_depth
+    )
+  ) |&gt;
+  filter(!is.na(ecoregion), ecoregion != &quot;&quot;) |&gt;
+  pivot_longer(
+    cols = -ecoregion,
+    names_to = &quot;outcome&quot;,
+    values_to = &quot;value&quot;,
+    values_drop_na = TRUE
+  ) |&gt;
+  mutate(outcome = forcats::fct_inorder(outcome)) |&gt;
+  ggplot(aes(x = value, y = ecoregion)) +
+  geom_boxplot(fill = &quot;#C5DDE0&quot;, outlier.alpha = 0.35) +
+  facet_wrap(vars(outcome), scales = &quot;free_x&quot;, ncol = 1) +
+  labs(
+    title = &quot;Water quality across EPA ecoregions&quot;,
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal(base_size = 11)</code></pre>
+<p><img src="EDA_files/figure-html/ecoregion-boxplots-1.png" alt="" width="1056" /></p>
+<p>The boxplots compare total nitrogen, total phosphorus, and Secchi
+depth across EPA ecoregions. The line inside each box marks the median,
+and the box spans the middle 50% of observations.</p>
+</div>
 
 
 
