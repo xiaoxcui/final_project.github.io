@@ -1,6 +1,10 @@
 ---
 title: "Main Regression Analysis and Results"
-output: html_document
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    code_folding: hide
 ---
 
 ```{r setup, include=FALSE}
@@ -380,10 +384,209 @@ The variance inflation factors for agricultural and developed land use range fro
 
 
 
+## Survey-weighted Sensitivity Analysis
+
+```{r survey-design-check}
+survey_check = map_dfr(
+  model_data,
+  function(df) {
+    strata_counts = df |>
+      count(stratum)
+
+    tibble(
+      sample_size = nrow(df),
+      missing_weights = sum(is.na(df$wgt_tp_core_nla)),
+      invalid_weights = sum(
+        !is.finite(df$wgt_tp_core_nla) |
+          df$wgt_tp_core_nla <= 0
+      ),
+      missing_strata = sum(is.na(df$stratum)),
+      n_strata = nrow(strata_counts),
+      min_stratum_size = min(strata_counts$n),
+      singleton_strata = sum(strata_counts$n == 1)
+    )
+  },
+  .id = "outcome"
+)
+
+survey_check |>
+  knitr::kable(
+    caption = "Assessment of Survey Design Variables"
+  )
+```
 
 
+### Survey-weighted Regression Models
+
+```{r fit-weighted-models}
+survey_designs = map(
+  model_data,
+  ~ survey::svydesign(
+    ids = ~1,
+    strata = ~stratum,
+    weights = ~wgt_tp_core_nla,
+    data = .x
+  )
+)
+
+weighted_models = map(
+  survey_designs,
+  ~ survey::svyglm(
+    regression_formula,
+    design = .x,
+    family = gaussian()
+  )
+)
+
+weighted_results = map_dfr(
+  weighted_models,
+  ~ broom::tidy(.x, conf.int = TRUE),
+  .id = "outcome"
+) |>
+  filter(
+    term %in% c("agricultural_10", "developed_10")
+  ) |>
+  mutate(
+    exposure = recode(
+      term,
+      agricultural_10 = "Agricultural land",
+      developed_10 = "Developed land"
+    ),
+    percent_change = 100 * (exp(estimate) - 1),
+    lower_ci = 100 * (exp(conf.low) - 1),
+    upper_ci = 100 * (exp(conf.high) - 1)
+  ) |>
+  select(
+    outcome,
+    exposure,
+    estimate,
+    percent_change,
+    lower_ci,
+    upper_ci,
+    p.value
+  )
+
+weighted_results |>
+  knitr::kable(
+    digits = 3,
+    caption = "Survey-weighted Associations Between Land Use and Water Quality"
+  )
+```
 
 
+### Comparison of Weighted and Unweighted Results
+
+```{r sensitivity-comparison, fig.width=10, fig.height=5}
+comparison_results = bind_rows(
+  main_results |>
+    mutate(model = "Unweighted"),
+  weighted_results |>
+    mutate(model = "Survey-weighted")
+)
+
+comparison_results |>
+  mutate(
+    outcome = factor(
+      outcome,
+      levels = c(
+        "Secchi Depth",
+        "Total Phosphorus",
+        "Total Nitrogen"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = outcome,
+      y = percent_change,
+      color = model
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
+  geom_point(
+    position = position_dodge(width = 0.5),
+    size = 3
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = lower_ci,
+      ymax = upper_ci
+    ),
+    position = position_dodge(width = 0.5),
+    width = 0.15
+  ) +
+  facet_wrap(~ exposure) +
+  coord_flip() +
+  scale_color_manual(
+    values = c(
+      "Unweighted" = "#287D8E",
+      "Survey-weighted" = "#D97941"
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = "Estimated Change in Outcome (%)",
+    color = "Model",
+    title = "Sensitivity Analysis: Weighted vs. Unweighted Models",
+    subtitle = "Per 10-percentage-point increase in land use",
+    caption = "Error bars represent 95% confidence intervals."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+
+The survey-weighted regression models produced results that were generally consistent with those from the unweighted models. Agricultural land use remained positively associated with total nitrogen and total phosphorus concentrations and negatively associated with Secchi depth. Developed land use remained positively associated with both nutrient concentrations, while its association with Secchi depth was not statistically significant in either analysis.
+
+Although the magnitudes of some estimates changed after incorporating survey weights, the directions of all six associations and their statistical significance at the 0.05 level remained unchanged. These findings suggest that the main results are reasonably robust to the weighting approach used in this sensitivity analysis.
+
+The sensitivity analysis used the EPA's adjusted target population weights (`WGT_TP_CORE_NLA`) and survey strata (`STRATUM`). According to the NLA 2022 site information metadata, these weights are intended for target population estimation based on sampled sites and account for certain forms of nonresponse. However, our models do not fully reproduce the spatially balanced sampling design or variance estimation procedures used by the EPA. Therefore, the weighted results are interpreted as a sensitivity analysis rather than formal national population estimates.
+
+
+### Assessment of Duplicate Lake Observations
+
+```{r duplicate-lake-check}
+duplicate_check = map_dfr(
+  model_data,
+  ~ summarize(
+    .x,
+    sample_size = n(),
+    unique_lakes = n_distinct(site_id),
+    duplicate_lakes = n() - n_distinct(site_id),
+    missing_ids = sum(is.na(site_id))
+  ),
+  .id = "outcome"
+)
+
+duplicate_check |>
+  knitr::kable(
+    caption = "Assessment of Duplicate Lake Observations"
+  )
+```
+
+
+## Overall Findings
+
+Our analysis suggests that agricultural and developed land use are associated with poorer lake water quality. After adjusting for lake characteristics, climate, and ecoregion, a 10-percentage-point increase in agricultural land use was associated with approximately 11.2% higher total nitrogen, 16.4% higher total phosphorus, and 7.4% lower Secchi depth.
+
+Developed land use was also positively associated with total nitrogen and total phosphorus, although its association with Secchi depth was not statistically significant. Agricultural land use generally showed stronger estimated associations with water quality than developed land use.
+
+The survey-weighted sensitivity analysis produced consistent directions of association, providing additional support for our main findings.
+
+## Limitations
+
+Several limitations should be considered when interpreting these results. First, the observational and cross-sectional nature of the data prevents us from establishing causal relationships between land use and lake water quality. Second, although our regression models adjusted for several environmental and geographical characteristics, unmeasured confounding may remain.
+
+Third, the model diagnostics revealed some departures from normality, potential nonlinearity, and variation in residual spread. Fourth, although the sensitivity analysis incorporated survey weights and strata, it did not fully account for the spatial sampling design of the NLA.
+
+Finally, differences in analytical sample sizes across the three outcomes, particularly the exclusion of clear-to-bottom Secchi depth measurements, may affect the comparability and generalizability of the results.
 
 
 

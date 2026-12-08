@@ -932,6 +932,413 @@ Therefore, both land use variables were retained in all three regression
 models.</p>
 </div>
 </div>
+<div id="survey-weighted-sensitivity-analysis" class="section level2">
+<h2>Survey-weighted Sensitivity Analysis</h2>
+<pre class="r"><code>survey_check = map_dfr(
+  model_data,
+  function(df) {
+    strata_counts = df |&gt;
+      count(stratum)
+
+    tibble(
+      sample_size = nrow(df),
+      missing_weights = sum(is.na(df$wgt_tp_core_nla)),
+      invalid_weights = sum(
+        !is.finite(df$wgt_tp_core_nla) |
+          df$wgt_tp_core_nla &lt;= 0
+      ),
+      missing_strata = sum(is.na(df$stratum)),
+      n_strata = nrow(strata_counts),
+      min_stratum_size = min(strata_counts$n),
+      singleton_strata = sum(strata_counts$n == 1)
+    )
+  },
+  .id = &quot;outcome&quot;
+)
+
+survey_check |&gt;
+  knitr::kable(
+    caption = &quot;Assessment of Survey Design Variables&quot;
+  )</code></pre>
+<table style="width:100%;">
+<caption>Assessment of Survey Design Variables</caption>
+<colgroup>
+<col width="14%" />
+<col width="10%" />
+<col width="13%" />
+<col width="13%" />
+<col width="12%" />
+<col width="7%" />
+<col width="14%" />
+<col width="14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="right">sample_size</th>
+<th align="right">missing_weights</th>
+<th align="right">invalid_weights</th>
+<th align="right">missing_strata</th>
+<th align="right">n_strata</th>
+<th align="right">min_stratum_size</th>
+<th align="right">singleton_strata</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total Nitrogen</td>
+<td align="right">980</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">48</td>
+<td align="right">8</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">Total Phosphorus</td>
+<td align="right">977</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">48</td>
+<td align="right">8</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">Secchi Depth</td>
+<td align="right">888</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">48</td>
+<td align="right">6</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<div id="survey-weighted-regression-models" class="section level3">
+<h3>Survey-weighted Regression Models</h3>
+<pre class="r"><code>survey_designs = map(
+  model_data,
+  ~ survey::svydesign(
+    ids = ~1,
+    strata = ~stratum,
+    weights = ~wgt_tp_core_nla,
+    data = .x
+  )
+)
+
+weighted_models = map(
+  survey_designs,
+  ~ survey::svyglm(
+    regression_formula,
+    design = .x,
+    family = gaussian()
+  )
+)
+
+weighted_results = map_dfr(
+  weighted_models,
+  ~ broom::tidy(.x, conf.int = TRUE),
+  .id = &quot;outcome&quot;
+) |&gt;
+  filter(
+    term %in% c(&quot;agricultural_10&quot;, &quot;developed_10&quot;)
+  ) |&gt;
+  mutate(
+    exposure = recode(
+      term,
+      agricultural_10 = &quot;Agricultural land&quot;,
+      developed_10 = &quot;Developed land&quot;
+    ),
+    percent_change = 100 * (exp(estimate) - 1),
+    lower_ci = 100 * (exp(conf.low) - 1),
+    upper_ci = 100 * (exp(conf.high) - 1)
+  ) |&gt;
+  select(
+    outcome,
+    exposure,
+    estimate,
+    percent_change,
+    lower_ci,
+    upper_ci,
+    p.value
+  )
+
+weighted_results |&gt;
+  knitr::kable(
+    digits = 3,
+    caption = &quot;Survey-weighted Associations Between Land Use and Water Quality&quot;
+  )</code></pre>
+<table style="width:100%;">
+<caption>Survey-weighted Associations Between Land Use and Water
+Quality</caption>
+<colgroup>
+<col width="20%" />
+<col width="21%" />
+<col width="10%" />
+<col width="17%" />
+<col width="10%" />
+<col width="10%" />
+<col width="9%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="left">exposure</th>
+<th align="right">estimate</th>
+<th align="right">percent_change</th>
+<th align="right">lower_ci</th>
+<th align="right">upper_ci</th>
+<th align="right">p.value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total Nitrogen</td>
+<td align="left">Agricultural land</td>
+<td align="right">0.078</td>
+<td align="right">8.076</td>
+<td align="right">4.551</td>
+<td align="right">11.719</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">Total Nitrogen</td>
+<td align="left">Developed land</td>
+<td align="right">0.044</td>
+<td align="right">4.517</td>
+<td align="right">0.253</td>
+<td align="right">8.963</td>
+<td align="right">0.038</td>
+</tr>
+<tr class="odd">
+<td align="left">Total Phosphorus</td>
+<td align="left">Agricultural land</td>
+<td align="right">0.129</td>
+<td align="right">13.789</td>
+<td align="right">8.360</td>
+<td align="right">19.490</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">Total Phosphorus</td>
+<td align="left">Developed land</td>
+<td align="right">0.095</td>
+<td align="right">9.918</td>
+<td align="right">4.614</td>
+<td align="right">15.491</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="odd">
+<td align="left">Secchi Depth</td>
+<td align="left">Agricultural land</td>
+<td align="right">-0.078</td>
+<td align="right">-7.502</td>
+<td align="right">-11.185</td>
+<td align="right">-3.666</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">Secchi Depth</td>
+<td align="left">Developed land</td>
+<td align="right">-0.029</td>
+<td align="right">-2.887</td>
+<td align="right">-7.654</td>
+<td align="right">2.126</td>
+<td align="right">0.254</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="comparison-of-weighted-and-unweighted-results"
+class="section level3">
+<h3>Comparison of Weighted and Unweighted Results</h3>
+<pre class="r"><code>comparison_results = bind_rows(
+  main_results |&gt;
+    mutate(model = &quot;Unweighted&quot;),
+  weighted_results |&gt;
+    mutate(model = &quot;Survey-weighted&quot;)
+)
+
+comparison_results |&gt;
+  mutate(
+    outcome = factor(
+      outcome,
+      levels = c(
+        &quot;Secchi Depth&quot;,
+        &quot;Total Phosphorus&quot;,
+        &quot;Total Nitrogen&quot;
+      )
+    )
+  ) |&gt;
+  ggplot(
+    aes(
+      x = outcome,
+      y = percent_change,
+      color = model
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = &quot;dashed&quot;,
+    color = &quot;gray50&quot;
+  ) +
+  geom_point(
+    position = position_dodge(width = 0.5),
+    size = 3
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = lower_ci,
+      ymax = upper_ci
+    ),
+    position = position_dodge(width = 0.5),
+    width = 0.15
+  ) +
+  facet_wrap(~ exposure) +
+  coord_flip() +
+  scale_color_manual(
+    values = c(
+      &quot;Unweighted&quot; = &quot;#287D8E&quot;,
+      &quot;Survey-weighted&quot; = &quot;#D97941&quot;
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = &quot;Estimated Change in Outcome (%)&quot;,
+    color = &quot;Model&quot;,
+    title = &quot;Sensitivity Analysis: Weighted vs. Unweighted Models&quot;,
+    subtitle = &quot;Per 10-percentage-point increase in land use&quot;,
+    caption = &quot;Error bars represent 95% confidence intervals.&quot;
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = &quot;bottom&quot;,
+    panel.grid.minor = element_blank()
+  )</code></pre>
+<p><img src="results_files/figure-html/sensitivity-comparison-1.png" alt="" width="960" /></p>
+<p>The survey-weighted regression models produced results that were
+generally consistent with those from the unweighted models. Agricultural
+land use remained positively associated with total nitrogen and total
+phosphorus concentrations and negatively associated with Secchi depth.
+Developed land use remained positively associated with both nutrient
+concentrations, while its association with Secchi depth was not
+statistically significant in either analysis.</p>
+<p>Although the magnitudes of some estimates changed after incorporating
+survey weights, the directions of all six associations and their
+statistical significance at the 0.05 level remained unchanged. These
+findings suggest that the main results are reasonably robust to the
+weighting approach used in this sensitivity analysis.</p>
+<p>The sensitivity analysis used the EPA’s adjusted target population
+weights (<code>WGT_TP_CORE_NLA</code>) and survey strata
+(<code>STRATUM</code>). According to the NLA 2022 site information
+metadata, these weights are intended for target population estimation
+based on sampled sites and account for certain forms of nonresponse.
+However, our models do not fully reproduce the spatially balanced
+sampling design or variance estimation procedures used by the EPA.
+Therefore, the weighted results are interpreted as a sensitivity
+analysis rather than formal national population estimates.</p>
+</div>
+<div id="assessment-of-duplicate-lake-observations"
+class="section level3">
+<h3>Assessment of Duplicate Lake Observations</h3>
+<pre class="r"><code>duplicate_check = map_dfr(
+  model_data,
+  ~ summarize(
+    .x,
+    sample_size = n(),
+    unique_lakes = n_distinct(site_id),
+    duplicate_lakes = n() - n_distinct(site_id),
+    missing_ids = sum(is.na(site_id))
+  ),
+  .id = &quot;outcome&quot;
+)
+
+duplicate_check |&gt;
+  knitr::kable(
+    caption = &quot;Assessment of Duplicate Lake Observations&quot;
+  )</code></pre>
+<table>
+<caption>Assessment of Duplicate Lake Observations</caption>
+<colgroup>
+<col width="24%" />
+<col width="17%" />
+<col width="18%" />
+<col width="22%" />
+<col width="17%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="right">sample_size</th>
+<th align="right">unique_lakes</th>
+<th align="right">duplicate_lakes</th>
+<th align="right">missing_ids</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total Nitrogen</td>
+<td align="right">980</td>
+<td align="right">980</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">Total Phosphorus</td>
+<td align="right">977</td>
+<td align="right">977</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">Secchi Depth</td>
+<td align="right">888</td>
+<td align="right">888</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div id="overall-findings" class="section level2">
+<h2>Overall Findings</h2>
+<p>Our analysis suggests that agricultural and developed land use are
+associated with poorer lake water quality. After adjusting for lake
+characteristics, climate, and ecoregion, a 10-percentage-point increase
+in agricultural land use was associated with approximately 11.2% higher
+total nitrogen, 16.4% higher total phosphorus, and 7.4% lower Secchi
+depth.</p>
+<p>Developed land use was also positively associated with total nitrogen
+and total phosphorus, although its association with Secchi depth was not
+statistically significant. Agricultural land use generally showed
+stronger estimated associations with water quality than developed land
+use.</p>
+<p>The survey-weighted sensitivity analysis produced consistent
+directions of association, providing additional support for our main
+findings.</p>
+</div>
+<div id="limitations" class="section level2">
+<h2>Limitations</h2>
+<p>Several limitations should be considered when interpreting these
+results. First, the observational and cross-sectional nature of the data
+prevents us from establishing causal relationships between land use and
+lake water quality. Second, although our regression models adjusted for
+several environmental and geographical characteristics, unmeasured
+confounding may remain.</p>
+<p>Third, the model diagnostics revealed some departures from normality,
+potential nonlinearity, and variation in residual spread. Fourth,
+although the sensitivity analysis incorporated survey weights and
+strata, it did not fully account for the spatial sampling design of the
+NLA.</p>
+<p>Finally, differences in analytical sample sizes across the three
+outcomes, particularly the exclusion of clear-to-bottom Secchi depth
+measurements, may affect the comparability and generalizability of the
+results.</p>
+</div>
 
 
 
