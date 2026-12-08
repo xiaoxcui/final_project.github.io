@@ -96,31 +96,6 @@ covariate_check
 ```
 
 
-```{r predictor-assessment}
-predictor_check = map_dfr(
-  analysis_list,
-  ~ .x |>
-    summarize(
-      exposure_correlation = cor(
-        agricultural_pct, developed_pct
-      ),
-      min_lake_area = min(area_ha),
-      min_watershed_area = min(wsareasqkm),
-      min_weight = min(wgt_tp_core_nla),
-      max_weight = max(wgt_tp_core_nla),
-      n_strata = n_distinct(stratum)
-    ),
-  .id = "outcome"
-)
-
-predictor_check
-
-tn_analysis |>
-  count(lake_orgn)
-
-tn_analysis |>
-  count(ag_eco9)
-```
 
 
 ```{r predictor-assessment}

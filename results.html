@@ -428,6 +428,510 @@ tibble(
 </tbody>
 </table>
 </div>
+<div id="pre-regression-data-assessment" class="section level2">
+<h2>Pre-regression Data Assessment</h2>
+<pre class="r"><code>analysis_list = list(
+  &quot;Total Nitrogen&quot; = tn_analysis,
+  &quot;Total Phosphorus&quot; = tp_analysis,
+  &quot;Secchi Depth&quot; = secchi_analysis
+)
+
+outcome_check = tibble(
+  outcome = c(
+    &quot;Total Nitrogen&quot;,
+    &quot;Total Phosphorus&quot;,
+    &quot;Secchi Depth&quot;
+  ),
+  minimum = c(
+    min(tn_analysis$ntl_result, na.rm = TRUE),
+    min(tp_analysis$ptl_result, na.rm = TRUE),
+    min(secchi_analysis$secchi_depth, na.rm = TRUE)
+  ),
+  nonpositive = c(
+    sum(tn_analysis$ntl_result &lt;= 0, na.rm = TRUE),
+    sum(tp_analysis$ptl_result &lt;= 0, na.rm = TRUE),
+    sum(secchi_analysis$secchi_depth &lt;= 0, na.rm = TRUE)
+  )
+)
+
+outcome_check</code></pre>
+<pre><code>## # A tibble: 3 × 3
+##   outcome          minimum nonpositive
+##   &lt;chr&gt;              &lt;dbl&gt;       &lt;int&gt;
+## 1 Total Nitrogen     0.048           0
+## 2 Total Phosphorus   2.5             0
+## 3 Secchi Depth       0.02            0</code></pre>
+<pre class="r"><code>covariate_check = map_dfr(
+  analysis_list,
+  ~ .x |&gt;
+    summarize(
+      across(
+        c(
+          agricultural_pct, developed_pct,
+          area_ha, lake_orgn, wsareasqkm,
+          precip9120, tmean9120, ag_eco9
+        ),
+        ~ sum(is.na(.x))
+      )
+    ),
+  .id = &quot;outcome&quot;
+)
+
+covariate_check</code></pre>
+<pre><code>##            outcome agricultural_pct developed_pct area_ha lake_orgn wsareasqkm
+## 1   Total Nitrogen                0             0       0         0          0
+## 2 Total Phosphorus                0             0       0         0          0
+## 3     Secchi Depth                0             0       0         0          0
+##   precip9120 tmean9120 ag_eco9
+## 1          0         0       0
+## 2          0         0       0
+## 3          0         0       0</code></pre>
+<pre class="r"><code>predictor_check = map_dfr(
+  analysis_list,
+  ~ .x |&gt;
+    summarize(
+      exposure_correlation = cor(
+        agricultural_pct, developed_pct
+      ),
+      min_lake_area = min(area_ha),
+      min_watershed_area = min(wsareasqkm),
+      min_weight = min(wgt_tp_core_nla),
+      max_weight = max(wgt_tp_core_nla),
+      n_strata = n_distinct(stratum)
+    ),
+  .id = &quot;outcome&quot;
+)
+
+predictor_check</code></pre>
+<pre><code>##            outcome exposure_correlation min_lake_area min_watershed_area
+## 1   Total Nitrogen           -0.1258668      1.001592         0.02241223
+## 2 Total Phosphorus           -0.1270842      1.001592         0.02241223
+## 3     Secchi Depth           -0.1404705      1.001592         0.02241223
+##   min_weight max_weight n_strata
+## 1   4.333333   4525.091       48
+## 2   4.333333   4525.091       48
+## 3   4.333333   4525.091       48</code></pre>
+<pre class="r"><code>tn_analysis |&gt;
+  count(lake_orgn)</code></pre>
+<pre><code>##   lake_orgn   n
+## 1  MAN_MADE 540
+## 2   NATURAL 440</code></pre>
+<pre class="r"><code>tn_analysis |&gt;
+  count(ag_eco9)</code></pre>
+<pre><code>##   ag_eco9   n
+## 1     CPL 124
+## 2     NAP  97
+## 3     NPL  67
+## 4     SAP  95
+## 5     SPL  82
+## 6     TPL 167
+## 7     UMW 142
+## 8     WMT 138
+## 9     XER  68</code></pre>
+</div>
+<div id="main-regression-analysis" class="section level2">
+<h2>Main Regression Analysis</h2>
+<div id="model-specification" class="section level3">
+<h3>Model Specification</h3>
+<pre class="r"><code>outcome_vars = c(
+  &quot;ntl_result&quot;,
+  &quot;ptl_result&quot;,
+  &quot;secchi_depth&quot;
+)
+
+model_data = map2(
+  analysis_list,
+  outcome_vars,
+  ~ .x |&gt;
+    mutate(
+      log_outcome = log(.data[[.y]]),
+      agricultural_10 = agricultural_pct / 10,
+      developed_10 = developed_pct / 10,
+      log_lake_area = log(area_ha),
+      log_watershed_area = log(wsareasqkm),
+      lake_orgn = factor(lake_orgn),
+      ag_eco9 = factor(ag_eco9)
+    )
+)
+
+regression_formula = log_outcome ~
+  agricultural_10 + developed_10 +
+  log_lake_area + log_watershed_area +
+  lake_orgn + precip9120 + tmean9120 +
+  ag_eco9</code></pre>
+<pre class="r"><code>main_models = map(
+  model_data,
+  ~ lm(
+    regression_formula,
+    data = .x
+  )
+)
+
+model_summary = map_dfr(
+  main_models,
+  ~ broom::glance(.x),
+  .id = &quot;outcome&quot;
+) |&gt;
+  select(
+    outcome,
+    nobs,
+    r.squared,
+    adj.r.squared,
+    sigma
+  )
+
+model_summary |&gt;
+  knitr::kable(
+    digits = 3,
+    caption = &quot;Summary of Unweighted Regression Models&quot;
+  )</code></pre>
+<table>
+<caption>Summary of Unweighted Regression Models</caption>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="right">nobs</th>
+<th align="right">r.squared</th>
+<th align="right">adj.r.squared</th>
+<th align="right">sigma</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total Nitrogen</td>
+<td align="right">980</td>
+<td align="right">0.551</td>
+<td align="right">0.544</td>
+<td align="right">0.658</td>
+</tr>
+<tr class="even">
+<td align="left">Total Phosphorus</td>
+<td align="right">977</td>
+<td align="right">0.421</td>
+<td align="right">0.412</td>
+<td align="right">0.989</td>
+</tr>
+<tr class="odd">
+<td align="left">Secchi Depth</td>
+<td align="right">888</td>
+<td align="right">0.355</td>
+<td align="right">0.344</td>
+<td align="right">0.802</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="estimated-associations-between-land-use-and-water-quality"
+class="section level3">
+<h3>Estimated Associations Between Land Use and Water Quality</h3>
+<pre class="r"><code>main_results = map_dfr(
+  main_models,
+  ~ broom::tidy(.x, conf.int = TRUE),
+  .id = &quot;outcome&quot;
+) |&gt;
+  filter(
+    term %in% c(&quot;agricultural_10&quot;, &quot;developed_10&quot;)
+  ) |&gt;
+  mutate(
+    exposure = recode(
+      term,
+      agricultural_10 = &quot;Agricultural land&quot;,
+      developed_10 = &quot;Developed land&quot;
+    ),
+    percent_change = 100 * (exp(estimate) - 1),
+    lower_ci = 100 * (exp(conf.low) - 1),
+    upper_ci = 100 * (exp(conf.high) - 1)
+  ) |&gt;
+  select(
+    outcome,
+    exposure,
+    estimate,
+    percent_change,
+    lower_ci,
+    upper_ci,
+    p.value
+  )
+
+main_results |&gt;
+  knitr::kable(
+    digits = 3,
+    caption = &quot;Adjusted Associations per 10-Percentage-Point Increase in Land Use&quot;
+  )</code></pre>
+<table style="width:100%;">
+<caption>Adjusted Associations per 10-Percentage-Point Increase in Land
+Use</caption>
+<colgroup>
+<col width="20%" />
+<col width="21%" />
+<col width="10%" />
+<col width="17%" />
+<col width="10%" />
+<col width="10%" />
+<col width="9%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="left">exposure</th>
+<th align="right">estimate</th>
+<th align="right">percent_change</th>
+<th align="right">lower_ci</th>
+<th align="right">upper_ci</th>
+<th align="right">p.value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total Nitrogen</td>
+<td align="left">Agricultural land</td>
+<td align="right">0.106</td>
+<td align="right">11.163</td>
+<td align="right">9.119</td>
+<td align="right">13.245</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">Total Nitrogen</td>
+<td align="left">Developed land</td>
+<td align="right">0.041</td>
+<td align="right">4.185</td>
+<td align="right">1.688</td>
+<td align="right">6.743</td>
+<td align="right">0.001</td>
+</tr>
+<tr class="odd">
+<td align="left">Total Phosphorus</td>
+<td align="left">Agricultural land</td>
+<td align="right">0.152</td>
+<td align="right">16.384</td>
+<td align="right">13.179</td>
+<td align="right">19.679</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">Total Phosphorus</td>
+<td align="left">Developed land</td>
+<td align="right">0.059</td>
+<td align="right">6.068</td>
+<td align="right">2.268</td>
+<td align="right">10.009</td>
+<td align="right">0.002</td>
+</tr>
+<tr class="odd">
+<td align="left">Secchi Depth</td>
+<td align="left">Agricultural land</td>
+<td align="right">-0.077</td>
+<td align="right">-7.399</td>
+<td align="right">-9.571</td>
+<td align="right">-5.175</td>
+<td align="right">0.000</td>
+</tr>
+<tr class="even">
+<td align="left">Secchi Depth</td>
+<td align="left">Developed land</td>
+<td align="right">-0.028</td>
+<td align="right">-2.738</td>
+<td align="right">-5.644</td>
+<td align="right">0.257</td>
+<td align="right">0.073</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="visualization-of-adjusted-associations" class="section level3">
+<h3>Visualization of Adjusted Associations</h3>
+<pre class="r"><code>main_results |&gt;
+  mutate(
+    outcome = factor(
+      outcome,
+      levels = c(
+        &quot;Secchi Depth&quot;,
+        &quot;Total Phosphorus&quot;,
+        &quot;Total Nitrogen&quot;
+      )
+    )
+  ) |&gt;
+  ggplot(
+    aes(
+      x = outcome,
+      y = percent_change,
+      color = exposure
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = &quot;dashed&quot;,
+    color = &quot;gray50&quot;
+  ) +
+  geom_point(
+    position = position_dodge(width = 0.5),
+    size = 3
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = lower_ci,
+      ymax = upper_ci
+    ),
+    position = position_dodge(width = 0.5),
+    width = 0.15
+  ) +
+  coord_flip() +
+  scale_color_manual(
+    values = c(
+      &quot;Agricultural land&quot; = &quot;#287D8E&quot;,
+      &quot;Developed land&quot; = &quot;#D97941&quot;
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = &quot;Estimated Change in Outcome (%)&quot;,
+    color = &quot;Land Use&quot;,
+    title = &quot;Adjusted Associations Between Land Use and Water Quality&quot;,
+    subtitle = &quot;Per 10-percentage-point increase in land use&quot;,
+    caption = &quot;Error bars represent 95% confidence intervals from unweighted models.&quot;
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = &quot;bottom&quot;,
+    panel.grid.minor = element_blank()
+  )</code></pre>
+<p><img src="results_files/figure-html/coefficient-plot-1.png" alt="" width="864" /></p>
+</div>
+</div>
+<div id="model-diagnostics" class="section level2">
+<h2>Model Diagnostics</h2>
+<pre class="r"><code>diagnostic_df = map_dfr(
+  main_models,
+  ~ broom::augment(.x),
+  .id = &quot;outcome&quot;
+)
+
+diagnostic_df |&gt;
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_point(alpha = 0.3, color = &quot;#287D8E&quot;) +
+  geom_hline(
+    yintercept = 0,
+    linetype = &quot;dashed&quot;
+  ) +
+  geom_smooth(
+    method = &quot;loess&quot;,
+    se = FALSE,
+    color = &quot;#D97941&quot;
+  ) +
+  facet_wrap(~ outcome, scales = &quot;free&quot;) +
+  labs(
+    x = &quot;Fitted Values&quot;,
+    y = &quot;Residuals&quot;,
+    title = &quot;Residuals versus Fitted Values&quot;
+  ) +
+  theme_minimal(base_size = 12)</code></pre>
+<p><img src="results_files/figure-html/residual-diagnostics-1.png" alt="" width="960" /></p>
+<pre class="r"><code>diagnostic_df |&gt;
+  ggplot(aes(sample = .std.resid)) +
+  stat_qq(alpha = 0.4, color = &quot;#287D8E&quot;) +
+  stat_qq_line(color = &quot;#D97941&quot;) +
+  facet_wrap(~ outcome) +
+  labs(
+    x = &quot;Theoretical Quantiles&quot;,
+    y = &quot;Standardized Residuals&quot;,
+    title = &quot;Normal Q-Q Plots for Regression Models&quot;
+  ) +
+  theme_minimal(base_size = 12)</code></pre>
+<p><img src="results_files/figure-html/qq-diagnostics-1.png" alt="" width="960" /></p>
+<p>The residuals versus fitted values plots show that residuals are
+generally centered around zero for all three models, although some
+curvature and variation in residual spread remain. The Q-Q plots
+indicate that residuals are approximately normally distributed in the
+central portion of the distributions, with noticeable deviations in the
+tails. Overall, the log-transformed linear regression models provide a
+reasonable starting point for examining associations between land use
+and water quality, although potential nonlinearity, heteroscedasticity,
+and extreme observations should be considered when interpreting the
+results.</p>
+<div id="multicollinearity-assessment" class="section level3">
+<h3>Multicollinearity Assessment</h3>
+<pre class="r"><code>vif_results = map_dfr(
+  main_models,
+  function(model) {
+    model_df = model.frame(model)
+    predictors = attr(terms(model), &quot;term.labels&quot;)
+
+    map_dfr(
+      c(&quot;agricultural_10&quot;, &quot;developed_10&quot;),
+      function(exposure) {
+        auxiliary_model = lm(
+          reformulate(
+            setdiff(predictors, exposure),
+            response = exposure
+          ),
+          data = model_df
+        )
+
+        tibble(
+          exposure = exposure,
+          vif = 1 / (1 - summary(auxiliary_model)$r.squared)
+        )
+      }
+    )
+  },
+  .id = &quot;outcome&quot;
+)
+
+vif_results |&gt;
+  knitr::kable(
+    digits = 3,
+    caption = &quot;Variance Inflation Factors for Land Use Exposures&quot;
+  )</code></pre>
+<table>
+<caption>Variance Inflation Factors for Land Use Exposures</caption>
+<thead>
+<tr class="header">
+<th align="left">outcome</th>
+<th align="left">exposure</th>
+<th align="right">vif</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Total Nitrogen</td>
+<td align="left">agricultural_10</td>
+<td align="right">1.462</td>
+</tr>
+<tr class="even">
+<td align="left">Total Nitrogen</td>
+<td align="left">developed_10</td>
+<td align="right">1.211</td>
+</tr>
+<tr class="odd">
+<td align="left">Total Phosphorus</td>
+<td align="left">agricultural_10</td>
+<td align="right">1.463</td>
+</tr>
+<tr class="even">
+<td align="left">Total Phosphorus</td>
+<td align="left">developed_10</td>
+<td align="right">1.211</td>
+</tr>
+<tr class="odd">
+<td align="left">Secchi Depth</td>
+<td align="left">agricultural_10</td>
+<td align="right">1.460</td>
+</tr>
+<tr class="even">
+<td align="left">Secchi Depth</td>
+<td align="left">developed_10</td>
+<td align="right">1.200</td>
+</tr>
+</tbody>
+</table>
+<p>The variance inflation factors for agricultural and developed land
+use range from 1.20 to 1.46 across the three regression models. All
+values are well below the commonly used threshold of 5, suggesting that
+multicollinearity is not a major concern for the two primary exposures.
+Therefore, both land use variables were retained in all three regression
+models.</p>
+</div>
+</div>
 
 
 
