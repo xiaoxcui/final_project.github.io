@@ -1,0 +1,437 @@
+---
+title: "Main Regression Analysis and Results"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(broom)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+## Analytical Datasets
+
+```{r load-data}
+tn_analysis = readRDS(
+  "data/data_analysis/tn_analysis.rds"
+)
+
+tp_analysis = readRDS(
+  "data/data_analysis/tp_analysis.rds"
+)
+
+secchi_analysis = readRDS(
+  "data/data_analysis/secchi_analysis.rds"
+)
+
+tibble(
+  outcome = c(
+    "Total Nitrogen",
+    "Total Phosphorus",
+    "Secchi Depth"
+  ),
+  sample_size = c(
+    nrow(tn_analysis),
+    nrow(tp_analysis),
+    nrow(secchi_analysis)
+  )
+) |>
+  knitr::kable(
+    caption = "Sample Sizes for the Three Water Quality Outcomes"
+  )
+```
+
+
+## Pre-regression Data Assessment
+
+```{r data-assessment}
+analysis_list = list(
+  "Total Nitrogen" = tn_analysis,
+  "Total Phosphorus" = tp_analysis,
+  "Secchi Depth" = secchi_analysis
+)
+
+outcome_check = tibble(
+  outcome = c(
+    "Total Nitrogen",
+    "Total Phosphorus",
+    "Secchi Depth"
+  ),
+  minimum = c(
+    min(tn_analysis$ntl_result, na.rm = TRUE),
+    min(tp_analysis$ptl_result, na.rm = TRUE),
+    min(secchi_analysis$secchi_depth, na.rm = TRUE)
+  ),
+  nonpositive = c(
+    sum(tn_analysis$ntl_result <= 0, na.rm = TRUE),
+    sum(tp_analysis$ptl_result <= 0, na.rm = TRUE),
+    sum(secchi_analysis$secchi_depth <= 0, na.rm = TRUE)
+  )
+)
+
+outcome_check
+
+covariate_check = map_dfr(
+  analysis_list,
+  ~ .x |>
+    summarize(
+      across(
+        c(
+          agricultural_pct, developed_pct,
+          area_ha, lake_orgn, wsareasqkm,
+          precip9120, tmean9120, ag_eco9
+        ),
+        ~ sum(is.na(.x))
+      )
+    ),
+  .id = "outcome"
+)
+
+covariate_check
+```
+
+
+```{r predictor-assessment}
+predictor_check = map_dfr(
+  analysis_list,
+  ~ .x |>
+    summarize(
+      exposure_correlation = cor(
+        agricultural_pct, developed_pct
+      ),
+      min_lake_area = min(area_ha),
+      min_watershed_area = min(wsareasqkm),
+      min_weight = min(wgt_tp_core_nla),
+      max_weight = max(wgt_tp_core_nla),
+      n_strata = n_distinct(stratum)
+    ),
+  .id = "outcome"
+)
+
+predictor_check
+
+tn_analysis |>
+  count(lake_orgn)
+
+tn_analysis |>
+  count(ag_eco9)
+```
+
+
+```{r predictor-assessment}
+predictor_check = map_dfr(
+  analysis_list,
+  ~ .x |>
+    summarize(
+      exposure_correlation = cor(
+        agricultural_pct, developed_pct
+      ),
+      min_lake_area = min(area_ha),
+      min_watershed_area = min(wsareasqkm),
+      min_weight = min(wgt_tp_core_nla),
+      max_weight = max(wgt_tp_core_nla),
+      n_strata = n_distinct(stratum)
+    ),
+  .id = "outcome"
+)
+
+predictor_check
+
+tn_analysis |>
+  count(lake_orgn)
+
+tn_analysis |>
+  count(ag_eco9)
+```
+
+
+
+## Main Regression Analysis
+
+### Model Specification
+
+```{r prepare-model-data}
+outcome_vars = c(
+  "ntl_result",
+  "ptl_result",
+  "secchi_depth"
+)
+
+model_data = map2(
+  analysis_list,
+  outcome_vars,
+  ~ .x |>
+    mutate(
+      log_outcome = log(.data[[.y]]),
+      agricultural_10 = agricultural_pct / 10,
+      developed_10 = developed_pct / 10,
+      log_lake_area = log(area_ha),
+      log_watershed_area = log(wsareasqkm),
+      lake_orgn = factor(lake_orgn),
+      ag_eco9 = factor(ag_eco9)
+    )
+)
+
+regression_formula = log_outcome ~
+  agricultural_10 + developed_10 +
+  log_lake_area + log_watershed_area +
+  lake_orgn + precip9120 + tmean9120 +
+  ag_eco9
+```
+
+```{r fit-main-models}
+main_models = map(
+  model_data,
+  ~ lm(
+    regression_formula,
+    data = .x
+  )
+)
+
+model_summary = map_dfr(
+  main_models,
+  ~ broom::glance(.x),
+  .id = "outcome"
+) |>
+  select(
+    outcome,
+    nobs,
+    r.squared,
+    adj.r.squared,
+    sigma
+  )
+
+model_summary |>
+  knitr::kable(
+    digits = 3,
+    caption = "Summary of Unweighted Regression Models"
+  )
+```
+
+
+### Estimated Associations Between Land Use and Water Quality
+
+```{r regression-results}
+main_results = map_dfr(
+  main_models,
+  ~ broom::tidy(.x, conf.int = TRUE),
+  .id = "outcome"
+) |>
+  filter(
+    term %in% c("agricultural_10", "developed_10")
+  ) |>
+  mutate(
+    exposure = recode(
+      term,
+      agricultural_10 = "Agricultural land",
+      developed_10 = "Developed land"
+    ),
+    percent_change = 100 * (exp(estimate) - 1),
+    lower_ci = 100 * (exp(conf.low) - 1),
+    upper_ci = 100 * (exp(conf.high) - 1)
+  ) |>
+  select(
+    outcome,
+    exposure,
+    estimate,
+    percent_change,
+    lower_ci,
+    upper_ci,
+    p.value
+  )
+
+main_results |>
+  knitr::kable(
+    digits = 3,
+    caption = "Adjusted Associations per 10-Percentage-Point Increase in Land Use"
+  )
+```
+
+
+### Visualization of Adjusted Associations
+
+```{r coefficient-plot, fig.width=9, fig.height=5}
+main_results |>
+  mutate(
+    outcome = factor(
+      outcome,
+      levels = c(
+        "Secchi Depth",
+        "Total Phosphorus",
+        "Total Nitrogen"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = outcome,
+      y = percent_change,
+      color = exposure
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
+  geom_point(
+    position = position_dodge(width = 0.5),
+    size = 3
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = lower_ci,
+      ymax = upper_ci
+    ),
+    position = position_dodge(width = 0.5),
+    width = 0.15
+  ) +
+  coord_flip() +
+  scale_color_manual(
+    values = c(
+      "Agricultural land" = "#287D8E",
+      "Developed land" = "#D97941"
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = "Estimated Change in Outcome (%)",
+    color = "Land Use",
+    title = "Adjusted Associations Between Land Use and Water Quality",
+    subtitle = "Per 10-percentage-point increase in land use",
+    caption = "Error bars represent 95% confidence intervals from unweighted models."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+
+## Model Diagnostics
+
+```{r residual-diagnostics, fig.width=10, fig.height=4}
+diagnostic_df = map_dfr(
+  main_models,
+  ~ broom::augment(.x),
+  .id = "outcome"
+)
+
+diagnostic_df |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_point(alpha = 0.3, color = "#287D8E") +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed"
+  ) +
+  geom_smooth(
+    method = "loess",
+    se = FALSE,
+    color = "#D97941"
+  ) +
+  facet_wrap(~ outcome, scales = "free") +
+  labs(
+    x = "Fitted Values",
+    y = "Residuals",
+    title = "Residuals versus Fitted Values"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r qq-diagnostics, fig.width=10, fig.height=4}
+diagnostic_df |>
+  ggplot(aes(sample = .std.resid)) +
+  stat_qq(alpha = 0.4, color = "#287D8E") +
+  stat_qq_line(color = "#D97941") +
+  facet_wrap(~ outcome) +
+  labs(
+    x = "Theoretical Quantiles",
+    y = "Standardized Residuals",
+    title = "Normal Q-Q Plots for Regression Models"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+
+The residuals versus fitted values plots show that residuals are generally centered around zero for all three models, although some curvature and variation in residual spread remain. The Q-Q plots indicate that residuals are approximately normally distributed in the central portion of the distributions, with noticeable deviations in the tails. Overall, the log-transformed linear regression models provide a reasonable starting point for examining associations between land use and water quality, although potential nonlinearity, heteroscedasticity, and extreme observations should be considered when interpreting the results.
+
+
+### Multicollinearity Assessment
+
+```{r vif-assessment}
+vif_results = map_dfr(
+  main_models,
+  function(model) {
+    model_df = model.frame(model)
+    predictors = attr(terms(model), "term.labels")
+
+    map_dfr(
+      c("agricultural_10", "developed_10"),
+      function(exposure) {
+        auxiliary_model = lm(
+          reformulate(
+            setdiff(predictors, exposure),
+            response = exposure
+          ),
+          data = model_df
+        )
+
+        tibble(
+          exposure = exposure,
+          vif = 1 / (1 - summary(auxiliary_model)$r.squared)
+        )
+      }
+    )
+  },
+  .id = "outcome"
+)
+
+vif_results |>
+  knitr::kable(
+    digits = 3,
+    caption = "Variance Inflation Factors for Land Use Exposures"
+  )
+```
+
+
+
+The variance inflation factors for agricultural and developed land use range from 1.20 to 1.46 across the three regression models. All values are well below the commonly used threshold of 5, suggesting that multicollinearity is not a major concern for the two primary exposures. Therefore, both land use variables were retained in all three regression models.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
