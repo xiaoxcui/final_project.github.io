@@ -9,7 +9,7 @@ output: html_document
 
 Across the United States, lakes form a diverse freshwater landscape, from the vast waters of Lake Superior to the intimate shores of Walden Pond—are integral to the country’s ecological and cultural landscape. But what lies beyond their shores may help explain differences in the waters themselves. How does land use within lake watersheds relate to nutrient concentrations and water clarity?
 
-We focus on agricultural and developed land because they represent distinct forms of human activity within lake watersheds. Comparing them allows us to examine whether different land-use patterns are associated with different water-quality profiles. Total nitrogen and total phosphorus capture nutrient concentrations, while Secchi depth measures water clarity. Together, these outcomes provide complementary perspectives on lake conditions.
+This project explores how agricultural and developed land use are associated with lake water quality across the United States.We examine three key water quality indicators: total nitrogen, total phosphorus, and Secchi depth using data from 981 sampled lakes.
 
 ---
 

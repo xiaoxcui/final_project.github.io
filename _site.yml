@@ -11,11 +11,8 @@ navbar:
       menu:
         - text: "Exploratory Data Analysis"
           href: EDA.html
-  right:
-    - text: "Meet the Team"
-      href: team.html
-    - icon: fa-github fa-lg
-      href: "YOUR_GITHUB_REPO_URL"
+        - text: "Statistical Analisis"
+          href: results.html
 output:
   html_document:
     theme: flatly
