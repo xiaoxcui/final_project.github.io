@@ -36,8 +36,6 @@
 <script src="site_libs/navigation-1.1/codefolding.js"></script>
 <link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
-<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
-<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -340,19 +338,14 @@ div.tocify {
     <li>
       <a href="EDA.html">Exploratory Data Analysis</a>
     </li>
+    <li>
+      <a href="results.html">Statistical Analisis</a>
+    </li>
   </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
-        <li>
-  <a href="team.html">Meet the Team</a>
-</li>
-<li>
-  <a href="YOUR_GITHUB_REPO_URL">
-    <span class="fa fa-github fa-lg"></span>
-     
-  </a>
-</li>
+        
       </ul>
     </div><!--/.nav-collapse -->
   </div><!--/.container -->
@@ -478,14 +471,10 @@ outcome_check</code></pre>
 )
 
 covariate_check</code></pre>
-<pre><code>##            outcome agricultural_pct developed_pct area_ha lake_orgn wsareasqkm
-## 1   Total Nitrogen                0             0       0         0          0
-## 2 Total Phosphorus                0             0       0         0          0
-## 3     Secchi Depth                0             0       0         0          0
-##   precip9120 tmean9120 ag_eco9
-## 1          0         0       0
-## 2          0         0       0
-## 3          0         0       0</code></pre>
+<pre><code>##            outcome agricultural_pct developed_pct area_ha lake_orgn wsareasqkm precip9120 tmean9120 ag_eco9
+## 1   Total Nitrogen                0             0       0         0          0          0         0       0
+## 2 Total Phosphorus                0             0       0         0          0          0         0       0
+## 3     Secchi Depth                0             0       0         0          0          0         0       0</code></pre>
 <pre class="r"><code>predictor_check = map_dfr(
   analysis_list,
   ~ .x |&gt;
@@ -503,14 +492,10 @@ covariate_check</code></pre>
 )
 
 predictor_check</code></pre>
-<pre><code>##            outcome exposure_correlation min_lake_area min_watershed_area
-## 1   Total Nitrogen           -0.1258668      1.001592         0.02241223
-## 2 Total Phosphorus           -0.1270842      1.001592         0.02241223
-## 3     Secchi Depth           -0.1404705      1.001592         0.02241223
-##   min_weight max_weight n_strata
-## 1   4.333333   4525.091       48
-## 2   4.333333   4525.091       48
-## 3   4.333333   4525.091       48</code></pre>
+<pre><code>##            outcome exposure_correlation min_lake_area min_watershed_area min_weight max_weight n_strata
+## 1   Total Nitrogen           -0.1258668      1.001592         0.02241223   4.333333   4525.091       48
+## 2 Total Phosphorus           -0.1270842      1.001592         0.02241223   4.333333   4525.091       48
+## 3     Secchi Depth           -0.1404705      1.001592         0.02241223   4.333333   4525.091       48</code></pre>
 <pre class="r"><code>tn_analysis |&gt;
   count(lake_orgn)</code></pre>
 <pre><code>##   lake_orgn   n
