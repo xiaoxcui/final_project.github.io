@@ -9,7 +9,7 @@ navbar:
       href: report.html
     - text: "Analysis"
       menu:
-        - text: "Exploratory Data Analysis"
+        - text: "Exploratory Data Analisis"
           href: EDA.html
         - text: "Statistical Analisis"
           href: results.html
