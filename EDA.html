@@ -36,8 +36,6 @@
 <script src="site_libs/navigation-1.1/codefolding.js"></script>
 <link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
-<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
-<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -325,6 +323,9 @@ div.tocify {
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
+  <a href="proposal.html">Proposal</a>
+</li>
+<li>
   <a href="data.html">Data</a>
 </li>
 <li>
@@ -340,19 +341,14 @@ div.tocify {
     <li>
       <a href="EDA.html">Exploratory Data Analysis</a>
     </li>
+    <li>
+      <a href="results.html">Statistical Analisis</a>
+    </li>
   </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
-        <li>
-  <a href="team.html">Meet the Team</a>
-</li>
-<li>
-  <a href="YOUR_GITHUB_REPO_URL">
-    <span class="fa fa-github fa-lg"></span>
-     
-  </a>
-</li>
+        
       </ul>
     </div><!--/.nav-collapse -->
   </div><!--/.container -->
@@ -375,10 +371,43 @@ div.tocify {
 </div>
 
 
-<pre class="r"><code>library(tidyverse)
-library(patchwork)
+<div id="distributions-of-land-use-and-water-quality"
+class="section level2">
+<h2>Distributions of land use and water quality</h2>
+<pre class="r"><code>eda_long &lt;- nla_merged |&gt;
+  transmute(
+    longitude = index_lon_dd,
+    latitude = index_lat_dd,
+    `Agricultural land (%)` = agricultural_pct,
+    `Developed land (%)` = developed_pct,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% &quot;Y&quot;, NA_real_, secchi_depth
+    )
+  ) |&gt;
+  pivot_longer(
+    cols = -c(longitude, latitude),
+    names_to = &quot;variable&quot;,
+    values_to = &quot;value&quot;
+  ) |&gt;
+  filter(!is.na(value)) |&gt;
+  mutate(variable = forcats::fct_inorder(variable))
 
-make_scatter = function(data, x, y, title, x_label, y_label) {
+ggplot(eda_long, aes(x = value)) +
+  geom_histogram(bins = 30, fill = &quot;#287C83&quot;, color = &quot;white&quot;) +
+  facet_wrap(vars(variable), scales = &quot;free&quot;, ncol = 3) +
+  labs(x = NULL, y = &quot;Number of sampled lakes&quot;) +
+  theme_minimal(base_size = 12)</code></pre>
+<p><img src="EDA_files/figure-html/histograms-1.png" alt="" width="1056" /></p>
+<p>The histograms show the distributions of watershed agricultural and
+developed land percentages, total nitrogen, total phosphorus, and Secchi
+depth across sampled lakes. Each panel uses its own axis scales.</p>
+</div>
+<div id="relationships-between-land-use-and-water-quality-indicators"
+class="section level2">
+<h2>Relationships between land use and water quality indicators</h2>
+<pre class="r"><code>make_scatter = function(data, x, y, title, x_label, y_label) {
   data |&gt;
     filter(!is.na(.data[[y]])) |&gt;
     ggplot(aes(x = .data[[x]], y = .data[[y]])) +
@@ -450,7 +479,10 @@ p6 =
 
 (p1 | p4) /
 (p2 | p5) /
-(p3 | p6)</code></pre>
+(p3 | p6) + 
+  plot_annotation(
+    title = &quot;Scatterplots of Land Use Percentages and Water Quality Indicators&quot;
+  )</code></pre>
 <p><img src="EDA_files/figure-html/unnamed-chunk-1-1.png" alt="" width="100%" /></p>
 <p>The scatterplots illustrate the relationships between agricultural
 and developed land use percentages and three water quality indicators,
@@ -461,6 +493,12 @@ Both exposures appear to have weak negative associations with Secchi
 depth. Most observations are concentrated near the bottom of the six
 scatterplots, reflecting the right-skewed distributions of the
 outcomes.</p>
+</div>
+<div
+id="relationships-between-land-use-and-log-transformed-water-quality"
+class="section level2">
+<h2>Relationships between land use and log-transformed water
+quality</h2>
 <pre class="r"><code>p11 = 
   tn_analysis |&gt; 
   filter(!is.na(ntl_result)) |&gt; 
@@ -525,7 +563,10 @@ p66 =
 
 (p11 | p44) /
 (p22 | p55) /
-(p33 | p66)</code></pre>
+(p33 | p66) + 
+  plot_annotation(
+    title = &quot;Scatterplots of Land Use Percentages and Log-Transformed Water Quality Indicators&quot;
+  )</code></pre>
 <pre><code>## `geom_smooth()` using formula = &#39;y ~ x&#39;
 ## `geom_smooth()` using formula = &#39;y ~ x&#39;
 ## `geom_smooth()` using formula = &#39;y ~ x&#39;
@@ -541,38 +582,6 @@ approximately linear, although some curvature remained. The
 relationships with developed land use also became easier to visualize,
 but most observations were still concentrated at lower developed land
 use percentages, and some nonliner patterns were still apparent.</p>
-<div id="distributions-of-land-use-and-water-quality"
-class="section level2">
-<h2>Distributions of land use and water quality</h2>
-<pre class="r"><code>eda_long &lt;- nla_merged |&gt;
-  transmute(
-    longitude = index_lon_dd,
-    latitude = index_lat_dd,
-    `Agricultural land (%)` = agricultural_pct,
-    `Developed land (%)` = developed_pct,
-    `Total nitrogen` = ntl_result,
-    `Total phosphorus` = ptl_result,
-    `Secchi depth (m)` = if_else(
-      clear_to_bottom %in% &quot;Y&quot;, NA_real_, secchi_depth
-    )
-  ) |&gt;
-  pivot_longer(
-    cols = -c(longitude, latitude),
-    names_to = &quot;variable&quot;,
-    values_to = &quot;value&quot;
-  ) |&gt;
-  filter(!is.na(value)) |&gt;
-  mutate(variable = forcats::fct_inorder(variable))
-
-ggplot(eda_long, aes(x = value)) +
-  geom_histogram(bins = 30, fill = &quot;#287C83&quot;, color = &quot;white&quot;) +
-  facet_wrap(vars(variable), scales = &quot;free&quot;, ncol = 3) +
-  labs(x = NULL, y = &quot;Number of sampled lakes&quot;) +
-  theme_minimal(base_size = 12)</code></pre>
-<p><img src="EDA_files/figure-html/histograms-1.png" alt="" width="1056" /></p>
-<p>The histograms show the distributions of watershed agricultural and
-developed land percentages, total nitrogen, total phosphorus, and Secchi
-depth across sampled lakes. Each panel uses its own axis scales.</p>
 </div>
 <div id="geographic-patterns" class="section level2">
 <h2>Geographic patterns</h2>

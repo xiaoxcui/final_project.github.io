@@ -3,6 +3,8 @@ output_dir: "."
 navbar:
   title: "Home"
   left:
+    - text: "Proposal"
+      href: proposal.html
     - text: "Data"
       href: data.html
     - text: "Report"

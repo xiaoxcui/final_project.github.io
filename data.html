@@ -36,8 +36,6 @@
 <script src="site_libs/navigation-1.1/codefolding.js"></script>
 <link href="site_libs/highlightjs-9.12.0/default.css" rel="stylesheet" />
 <script src="site_libs/highlightjs-9.12.0/highlight.js"></script>
-<link href="site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet" />
-<link href="site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet" />
 
 <style type="text/css">
   code{white-space: pre-wrap;}
@@ -325,6 +323,9 @@ div.tocify {
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
+  <a href="proposal.html">Proposal</a>
+</li>
+<li>
   <a href="data.html">Data</a>
 </li>
 <li>
@@ -340,19 +341,14 @@ div.tocify {
     <li>
       <a href="EDA.html">Exploratory Data Analysis</a>
     </li>
+    <li>
+      <a href="results.html">Statistical Analisis</a>
+    </li>
   </ul>
 </li>
       </ul>
       <ul class="nav navbar-nav navbar-right">
-        <li>
-  <a href="team.html">Meet the Team</a>
-</li>
-<li>
-  <a href="YOUR_GITHUB_REPO_URL">
-    <span class="fa fa-github fa-lg"></span>
-     
-  </a>
-</li>
+        
       </ul>
     </div><!--/.nav-collapse -->
   </div><!--/.container -->
@@ -619,7 +615,7 @@ the dataset.</p>
 <pre><code>## ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ## ✔ dplyr     1.2.1     ✔ readr     2.2.0
 ## ✔ forcats   1.0.1     ✔ stringr   1.6.0
-## ✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+## ✔ ggplot2   4.0.5     ✔ tibble    3.3.1
 ## ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
 ## ✔ purrr     1.2.2     
 ## ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
@@ -791,11 +787,9 @@ quality flags (88.5% for TN and 87.2% for TP). Shipping time exceedance
 of observations for both outcomes.Other flags, including holding time
 exceedance (<code>H</code>), estimated values (<code>L</code>), and
 quality-related issues (<code>Q</code>), were less common.</p>
-<p>Since flagged observations are not necessarily invalid, we will
-consider including available TN and TP measurements in the primary
-analyses and conducting sensitivity analyses excluding observations with
-selected quality-related flags to assess whether these issues affect the
-results.</p>
+<p>Since flagged observations are not necessarily invalid, we retained
+all available TN and TP measurements in the primary analyses, regardless
+of their quality-related flags.</p>
 <pre class="r"><code>nla_merged |&gt;
   select(
     any_of(c(

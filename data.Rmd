@@ -211,7 +211,7 @@ nla_merged |>
 
 We examined laboratory QA flags and NARS quality flags for total nitrogen (TN) and total phosphorus (TP). Most observations had no NARS quality flags (88.5% for TN and 87.2% for TP). Shipping time exceedance (`S`) was the most common issue, affecting approximately 11% of observations for both outcomes.Other flags, including holding time exceedance (`H`), estimated values (`L`), and quality-related issues (`Q`), were less common. 
 
-Since flagged observations are not necessarily invalid, we will consider including available TN and TP measurements in the primary analyses and conducting sensitivity analyses excluding observations with selected quality-related flags to assess whether these issues affect the results.
+Since flagged observations are not necessarily invalid, we retained all available TN and TP measurements in the primary analyses, regardless of their quality-related flags.
 
 ```{r}
 nla_merged |>
