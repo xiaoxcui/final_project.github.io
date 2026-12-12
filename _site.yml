@@ -15,6 +15,9 @@ navbar:
           href: EDA.html
         - text: "Statistical Analysis"
           href: results.html
+  right:
+    - icon: fa-github fa-lg
+      href: "https://github.com/xiaoxcui/final_project.github.io"
 output:
   html_document:
     theme: flatly

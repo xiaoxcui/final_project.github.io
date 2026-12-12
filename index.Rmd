@@ -38,3 +38,10 @@ Explore our [Data](data.html), [Exploratory Data Analysis](EDA.html), and [Proje
 </iframe>
 
 [Watch on YouTube](https://youtu.be/7I3vjCCGbPA)
+
+## Collaborators
+
+- Zhinan Xia (zx2564)
+- Xiaoxue Cui (xc2859)
+- Yi Lyu (yl6108)
+- Ruichen Yang (ry2559)
