@@ -1,0 +1,1205 @@
+---
+title: "Project Report"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    code_folding: hide
+---
+## Motivation
+
+Across the United States, lakes form a diverse freshwater landscape, from the vast waters of Lake Superior to the intimate shores of Walden Pond—are integral to the country’s ecological and cultural landscape. But what lies beyond their shores may help explain differences in the waters themselves. How does land use within lake watersheds relate to nutrient concentrations and water clarity?
+
+We focus on agricultural and developed land because they represent distinct forms of human activity within lake watersheds. Comparing them allows us to examine whether different land-use patterns are associated with different water-quality profiles. Total nitrogen and total phosphorus capture nutrient concentrations, while Secchi depth measures water clarity. Together, these outcomes provide complementary perspectives on lake conditions.
+
+The EPA National Lakes Assessment 2022 provides an opportunity to investigate these relationships by linking landscape characteristics with water chemistry, clarity measurements, and sampling locations. We will examine whether greater proportions of agricultural and developed land are associated with higher nutrient concentrations and lower water clarity, and whether these patterns vary across geographic regions. Through maps, exploratory visualizations, and regression analyses accounting for available lake characteristics, we aim to describe how watershed land use relates to water-quality differences among sampled U.S. lakes.
+
+## Related Work
+
+
+
+
+
+## Initial Questions
+
+1. Are lakes with more agricultural land in their watersheds associated with higher TN and TP concentrations and lower Secchi depth?
+2. Are the same water quality measures associated with developed land use?
+3. How do land use and water quality vary across geographic and ecological regions?
+
+
+## Data
+
+### Data Sources
+
+The data used in this project were obtained from the 2022 [National Lakes Assessment (NLA)](https://www.epa.gov/national-aquatic-resource-surveys/nla). It is a nationwide survey conducted by the U.S. Environmental Protection Agency (EPA) in collaboration with state, Tribal, and other partners. As part of the National Aquatic Resource Surveys (NARS), the NLA is conducted every five years to assess the biological, chemical, physical, and recreational conditions of lakes, ponds, and reservoirs across the contiguous United States. Eligible water bodies were required to have a surface area greater than 1 hectare, a minimum depth of 1 meter, at least 0.1 hectare of open water, and a minimum water retention time of one week. The survey uses a stratified probability-based sampling design to provide nationally and regionally representative estimates of lake conditions. In 2022, field teams sampled 981 lakes using [standardized sampling procedures](https://www.epa.gov/national-aquatic-resource-surveys/national-lakes-assessment-2022-technical-support-document). 
+
+For this project, we used four publicly available datasets from the NLA 2022 data release: Site Information, Water Chemistry, Secchi, and Landscape [Data](https://www.epa.gov/national-aquatic-resource-surveys/data-national-aquatic-resource-surveys). These datasets provide information on lake characteristics, nutrient concentrations, water clarity, and surrounding watershed land use. 
+
+1. **Site Information**
+
+This dataset contains geographic location and physical characteristics of sampled lakes, along with information about the survey design. Key variables include sampling coordinates, lake surface area, lake origin, and index-site depth. It also provides ecoregion classifications and survey weights. These variables are useful for mapping sampling locations, examining regional differences, and accounting for lake characteristics in regression analysis. 
+
+2. **Water Chemistry**
+
+This dataset includes laboratory measurements of various water quality parameters, such as nutrients, pH, and other chemical characteristics. Our analysis focuses on total nitrogen and total phosphorus concentrations as two primary indicators of nutrient levels in lakes. The dataset also has quality assurance flags, which can be used to assess the reliability of the measurements. 
+
+3. **Secchi**
+
+The dataset provides measurements of lake water clarity obtained using a Secchi disk that is lowered into the water to assess transparency. Relevant variables are the depths at which the disk disappears and reappears, along with an indicator of whether the lake bottom remains visible. 
+
+4. **Landscape Data**
+
+This dataset contains geographic and environmental characteristics of lake watersheds, including land cover, climate, soil, and other watershed-level measures. For this project, we uses agricultural and develop land use measures based on watershed land cover percentages derived from the [2021 National Land Cover Database](https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description). Agricultural land use includes cultivated crops and pasture/hay, while developed land use includes areas with varying levels of development intensity. 
+
+
+
+### Definition of Variables
+
+`uid`: Unique identifier for each sampling site/visit.
+
+`site_id`: Unique identifier assigned to a sampling site within a specific NLA survey cycle.
+
+`visit_no`: Sequential number of visits to a sampling site (1 = first visit; 2 = second visit).
+
+`index_lat_dd`: Latitude of the lake's index sampling site in decimal degrees.
+
+`index_lon_dd`: Longitude of the lake's index sampling site in decimal degrees.
+
+`ag_eco9`: Categorical variable identifying one of nine aggregated ecological regions in the United States.
+
+`ag_eco9_nm`: Full name of the nine-level ecological region.
+
+`area_ha`: Surface area of the lake, measured in hectares (ha). 
+
+`lake_orgn`: Lake origin, classified as natural, man-made, uncertain, or unknown.
+
+`wgt_tp_core_nla`: Survey weight for estimating characteristics of the NLA target lake population, accounting for the sampling design and nonresponse.
+
+`stratum`: Sampling stratum used in the NLA survey design.
+
+`disappears`: Depth at which the Secchi disk disappears from view when lowered into the water (m).
+
+`reappears`: Depth at which the Secchi disk becomes visible again when raised through the water (m).
+
+`clear_to_bottom`: Indicator of whether the Secchi disk remains visible at the lake bottom (Y = Yes).
+
+`ntl_result`: Total nitrogen concentration in lake water, measured in mg N/L.
+
+`ntl_qa_flag`: Laboratory quality assurance flag indicating potential issues with the total nitrogen measurement.
+
+`ntl_nars_flag`: Data quality flag assigned by the National Aquatic Resource Surveys (NARS) for total nitrogen measurements (`ND` = Non-detect; `L` = Estimated value; `Q` = Quality-related issue; `S` = Shipping time exceeded; `H` = Holding time exceeded; `NR` = No laboratory result for the analyte).
+
+`ptl_result`: Total phosphorus concentration in lake water, measured in µg/L.
+
+`ptl_qa_flag`: Laboratory quality assurance flag indicating potential issues with the total phosphorus measurement.
+
+`ptl_nars_flag`: Data quality flag assigned by the National Aquatic Resource Surveys (NARS) for total phosphorus measurements (same labels as `ntl_nars_flag). 
+
+`date_col`: Date of sample collection.
+
+`pctcrop2021`: Percentage of watershed area classified as cultivated crops (NLCD 2021 Class 82).
+
+`pcthay2021`: Percentage of watershed area classified as pasture/hay (NLCD 2021 Class 81).
+
+`pcturbop2021`: Percentage of watershed area classified as developed open space (NLCD 2021 Class 21).
+
+`pcturblo2021`: Percentage of watershed area classified as low-intensity developed land (NLCD 2021 Class 22).
+
+`pcturbmd2021`: Percentage of watershed area classified as medium-intensity developed land (NLCD 2021 Class 23).
+
+`pcturbhi2021`: Percentage of watershed area classified as high-intensity developed land (NLCD 2021 Class 24).
+
+`wsareasqkm`: Total watershed area, measured in square kilometers (km²).
+
+`precip9120`: Mean annual precipitation within the watershed based on the 1991–2020 climate normals (mm).
+
+`tmean9120`: Mean annual air temperature within the watershed based on the 1991–2020 climate normals (°C).
+
+`agricultural_pct`: Percentage of watershed area classified as agricultural land, calculated as the sum of cultivated crops and pasture/hay percentages.
+$$
+\text{Agricultural land } (\%) = \text{Cropland } (\%) + \text{Pasture/Hay } (\%)
+$$
+
+`developed_pct`: Percentage of watershed area classified as developed land, calculated as the sum of developed open space, low-intensity, medium-intensity, and high-intensity developed land percentages. 
+$$
+\begin{aligned}
+\text{Developed land } (\%) ={}& 
+\text{Developed Open Space } (\%)\\
+&+ \text{Developed Low Intensity } (\%)\\
+&+ \text{Developed Medium Intensity } (\%)\\
+&+ \text{Developed High Intensity } (\%)
+\end{aligned}
+$$
+
+`secchi_depth`: Indicator of water transparency, calculated as the average of the Secchi disk disappearance and reappearance depths (m).
+$$
+\text{Secchi depth} = \frac{\text{Disappears} + \text{Reappears}}{2}
+$$
+
+
+### Data Import and Cleaning
+
+To begin with, we downloaded the csv files of the four datasets and imported them using `read_csv()`. Missing values represented by “NA”, “.”, or empty strings were converted to `NA`, and variable names were standardized using `janitor::clean_names()` to ensure consistent naming conventions and readability. We then used `select()` to retain variables relevant to our research questions, including water quality measurements, watershed land use, sampling locations, sampling design information, and potential covariates (e.g. lake characteristics and climate information). Key identifiers for sampling visits and sampling sites (`uid` and `site_id`) were also kept for merging the datasets. 
+
+For merging datasets, we first joined the `waterchem`, `secchi`, and `siteinfo` datasets via the unique identifier for sampling visit, `uid`. Then, the identifier for sampling sites, `site_id` was used to join the `landscape` dataset. `left_join()` was applied to keep all records from the primary dataset while incorporating relevant information from the other datasets. The merged dataset has 1,225 observations in total. 
+
+To select the analytical sample, we included only the first sampling visit (`visit_no = 1`) for each site. According to the EPA NLA 2022 Technical Support Document, some sites were revisited to assess within-year sampling variability. We therefore selected only the first visit to avoid repeated observations from the same site. Additionally, we restricted the sample to observations with positive sampling weights (`wgt_tp_core_nla > 0`) to include sites eligible for NLA target population estimation and exclude those with zero weights that are not used for population estimates. The final sample size is `nrow(nla_merged)`. 
+
+The exposure variables were constructed using six land cover classification variables from the dataset. `Agricultural_pct` (agricultural land use percentage) was calculated by summing `pctcrop2021` and `pcthay2021`. `Developed_pct` (developed land use percentage) was gained by combining `pcturbop2021`, `pcturblo2021`, `pcturbmd2021`, and `pcturbhi2021`. These two exposure variables were rounded to two decimal places and represent the overall proportions of agricultural and developed land with each lake watershed. 
+
+For nutrient concentrations, `ntl_result` and `ptl_result` were currently kept as outcome variables without further modification. For water clarity, `secchi_depth` was calculated as the average of `disappears` and `reappears`. However, in some cases, the Secchi disk remained visible when it reached the lake bottom, preventing a complete measurement of Secchi depth. These observations are considered as right-censored. Therefore, we would excluded observations flagged as clear to bottom (`clear_to_bottom == “Y”`) from subsequent analyses of `secchi_depth` to avoid treating these bottom-limited measurements as actual water clarity values. 
+
+Potential covariates were identified based on prior literature and hypothesized relationships. Climate influences land-use suitability and spatial patterns, and precipitation and temperature affect nutrient transport runoff, biogeochemical processes, and water clarity. Previous studies also showed that climatic variables are important determinants of lake nutrient concentrations and transparency ([Rose et al., 2017](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471); [Sabo et al., 2023](https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2022JG007227)). In addition, lake and watershed characteristics may be potential confounders since they are associated with both land use and water quality. Natural lakes and reservoirs differ in surrounding agricultural and developed land use, nutrient concentrations, and water clarity ([Doubek & Carey, 2017](https://www.tandfonline.com/doi/full/10.1080/20442041.2017.1293317)). Watershed area and lake size may also be associated with land use patterns and influence nutrient transport, retention, and water quality ([Read et al., 2015](https://esajournals.onlinelibrary.wiley.com/doi/10.1890/14-0935.1); [Rose et al., 2017](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471)). Previous studies demonstrated that associations between watershed land use and lake nutrient concentrations vary across geographic regions ([Soranno et al., 2015](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0135454); [Stachelek et al., 2020](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.2187)). Therefore, historical climate variable such as `precip9120` and `tmean9120`, ecoregion information `ag_eco9` and `ag_eco9_nm`, as well as lake and watershed characteristics such as `lake_orgn`, `area_ha` and `wsareasqkm` were also included in the dataset. 
+
+```{r}
+library(tidyverse)
+
+# Load datasets
+siteinfo = 
+  read.csv("data/nla22_siteinfo.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(uid, ag_eco9, ag_eco9_nm, index_lat_dd, index_lon_dd, area_ha, lake_orgn, wgt_tp_core_nla, stratum)
+
+secchi = 
+  read.csv("data/nla22_secchi.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(uid, disappears, reappears, clear_to_bottom)
+
+waterchem = 
+  read.csv("data/nla22_waterchem_wide.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(uid, site_id, visit_no, ntl_result, ntl_qa_flag, ntl_nars_flag, ptl_result, ptl_qa_flag, ptl_nars_flag, date_col)
+
+landscape = 
+  read.csv("data/nla2022_landscape_wide_0.csv", na = c("NA", ".", "")) |>
+  janitor::clean_names() |> 
+  select(site_id, pctcrop2021, pcthay2021, pcturbop2021, pcturblo2021, pcturbmd2021, pcturbhi2021, wsareasqkm, precip9120, tmean9120)
+
+# Merge datasets
+nla_merged = 
+  waterchem |> 
+  left_join(secchi, by = "uid") |> 
+  left_join(siteinfo, by = "uid") |>
+  left_join(landscape, by = "site_id") |> 
+# Select analytical sample
+  filter(
+    visit_no == 1, 
+    wgt_tp_core_nla > 0
+  ) |> 
+# Construct and clean variables
+  mutate(
+  # Exposures
+    agricultural_pct = round(pctcrop2021 + pcthay2021, 2),  
+    developed_pct = round(pcturbop2021 + pcturblo2021 + pcturbmd2021 + pcturbhi2021, 2), 
+  # Secchi measurement
+    secchi_depth = (disappears + reappears)/2
+  )
+```
+
+
+### Data Quality
+
+#### Missing Data Summary
+
+Overall, the analytical dataset showed very low levels of missingness. Both exposure variables had no missing values, while the three water quality outcomes had missingness ranging from 0.1% to 1.1%. Most other covariates were complete, indicating good overall data completeness.
+
+```{r}
+nla_merged |>
+  select(
+    agricultural_pct, developed_pct,
+    ntl_result, ptl_result, secchi_depth,
+    area_ha, lake_orgn, ag_eco9, wsareasqkm,
+    precip9120, tmean9120
+  ) |>
+  summarise(
+    across(everything(), ~ sum(is.na(.x)))
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Variable",
+    values_to = "Missing (n)"
+  ) |>
+  mutate(
+    `Available (n)` = nrow(nla_merged) - `Missing (n)`,
+    `Missing (%)` = round(
+      `Missing (n)` / nrow(nla_merged) * 100, 1
+    )
+  ) |>
+  select(Variable, `Available (n)`,
+         `Missing (n)`, `Missing (%)`) |>
+  knitr::kable(
+    caption = "Table 1. Missingness of Key Variables"
+  )
+```
+
+#### Water Chemistry QA Flags
+
+We examined laboratory QA flags and NARS quality flags for total nitrogen (TN) and total phosphorus (TP). Most observations had no NARS quality flags (88.5% for TN and 87.2% for TP). Shipping time exceedance (`S`) was the most common issue, affecting approximately 11% of observations for both outcomes.Other flags, including holding time exceedance (`H`), estimated values (`L`), and quality-related issues (`Q`), were less common. 
+
+Since flagged observations are not necessarily invalid, we will consider including available TN and TP measurements in the primary analyses and conducting sensitivity analyses excluding observations with selected quality-related flags to assess whether these issues affect the results.
+
+```{r}
+nla_merged |>
+  select(
+    any_of(c(
+      "ntl_qa_flag", "ptl_qa_flag",
+      "ntl_nars_flag", "ptl_nars_flag"
+    ))
+  ) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Flag type",
+    values_to = "Flag"
+  ) |>
+  mutate(
+    Flag = replace_na(Flag, "(blank / NA)")
+  ) |>
+  count(`Flag type`, Flag, name = "Count") |>
+  group_by(`Flag type`) |>
+  mutate(
+    `Percentage (%)` = round(
+      Count / sum(Count) * 100, 1
+    )
+  ) |>
+  ungroup() |>
+  knitr::kable(
+    caption = "Table 2. Water Chemistry Quality Flags"
+  )
+```
+
+#### Secchi Depth Measurement Quality
+
+Among total observations of 981, 970 had available Secchi depth measurements, including 82 (8.4%) flagged as clear to bottom. After excluding these right-censored observations, 888 (90.5%) remained for Secchi depth analyses, which is a relatively reasonable sample size. However, this exclusion may introduce selection bias if clear-to-bottom observations are more common in shallower lakes. 
+
+```{r}
+nla_merged |>
+  summarise(
+    `Total observations` = n(),
+    `Available Secchi measurements` =
+      sum(!is.na(secchi_depth)),
+    `Clear-to-bottom observations` =
+      sum(
+        clear_to_bottom %in% "Y" &
+        !is.na(secchi_depth)
+      ),
+    `Usable Secchi measurements` =
+      sum(
+        !(clear_to_bottom %in% "Y") &
+        !is.na(secchi_depth)
+      )
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Category",
+    values_to = "Count"
+  ) |>
+  knitr::kable(
+    caption = "Table 3. Secchi Depth Quality"
+  )
+```
+
+#### Data Validity Checks
+
+Data validity checks identified no values outside the expected ranges for agricultural and developed land use percentages, TN and TP concentrations, or Secchi depth, indicating good overall data validity.
+
+```{r}
+nla_merged |>
+  summarise(
+    `Agricultural land outside 0-100%` =
+      sum(
+        agricultural_pct < 0 |
+        agricultural_pct > 100,
+        na.rm = TRUE
+      ),
+    `Developed land outside 0-100%` =
+      sum(
+        developed_pct < 0 |
+        developed_pct > 100,
+        na.rm = TRUE
+      ),
+    `Combined land use above 100%` =
+      sum(
+        agricultural_pct + developed_pct > 100,
+        na.rm = TRUE
+      ),
+    `Negative TN concentration` =
+      sum(ntl_result < 0, na.rm = TRUE),
+    `Negative TP concentration` =
+      sum(ptl_result < 0, na.rm = TRUE),
+    `Nonpositive Secchi depth` =
+      sum(secchi_depth <= 0, na.rm = TRUE)
+  ) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "Quality Check",
+    values_to = "Flagged Observations"
+  ) |>
+  knitr::kable(
+    caption = "Table 4. Data Validity Checks"
+  )
+```
+
+
+
+Finally, we created separate analytical datasets for the three water quality outcomes. Observations with missing TN and TP concentrations were excluded from datasets `tn_analysis` and `tp_analysis`, respectively. For dataset `secchi_analysis`, we excluded `clear_to_bottom == "Y"` observations. 
+
+```{r}
+# Total nitrogen
+tn_analysis = nla_merged |>
+  filter(!is.na(ntl_result))
+
+# Total phosphorus
+tp_analysis = nla_merged |>
+  filter(!is.na(ptl_result))
+
+# Secchi depth
+secchi_analysis = nla_merged |>
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  )
+
+dir.create("data/data_analysis", showWarnings = FALSE)
+saveRDS(tn_analysis, "data/data_analysis/tn_analysis.rds")
+saveRDS(tp_analysis, "data/data_analysis/tp_analysis.rds")
+saveRDS(secchi_analysis, "data/data_analysis/secchi_analysis.rds")
+```
+
+## Exploratory Data Analysis
+
+```{r, message=FALSE, warning=FALSE, fig.width=16, fig.height=15, out.width="100%"}
+library(tidyverse)
+library(patchwork)
+
+make_scatter = function(data, x, y, title, x_label, y_label) {
+  data |>
+    filter(!is.na(.data[[y]])) |>
+    ggplot(aes(x = .data[[x]], y = .data[[y]])) +
+    geom_point(alpha = 0.4) +
+    geom_smooth(method = "loess", se = FALSE) + 
+    labs(
+      title = title,
+      x = x_label,
+      y = y_label
+    ) +
+    theme_minimal()
+}
+
+tn_analysis = readRDS("data/data_analysis/tn_analysis.rds")
+tp_analysis = readRDS("data/data_analysis/tp_analysis.rds")
+secchi_analysis = readRDS("data/data_analysis/secchi_analysis.rds")
+
+p1 = 
+  tn_analysis |> 
+  filter(!is.na(ntl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "ntl_result",
+  "Agricultural Land Use vs. Total Nitrogen",
+  "Agricultural Land Use (%)", "Total Nitrogen (mg N/L)"
+  )
+
+p2 = 
+  tp_analysis |> 
+  filter(!is.na(ptl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "ptl_result",
+  "Agricultural Land Use vs. Total Phosphorus",
+  "Agricultural Land Use (%)", "Total Phosphorus (µg P/L)"
+  )
+
+p3 = 
+  secchi_analysis |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  make_scatter("agricultural_pct", "secchi_depth",
+  "Agricultural Land Use vs. Secchi Depth",
+  "Agricultural Land Use (%)", "Secchi Depth (m)")
+
+p4 = 
+  tn_analysis |> 
+  filter(!is.na(ntl_result)) |> 
+  make_scatter("developed_pct", "ntl_result",
+  "Developed Land Use vs. Total Nitrogen",
+  "Developed Land Use (%)", "Total Nitrogen (mg N/L)")
+
+p5 = 
+  tp_analysis |> 
+  filter(!is.na(ptl_result)) |> 
+  make_scatter("developed_pct", "ptl_result",
+  "Developed Land Use vs. Total Phosphorus",
+  "Developed Land Use (%)", "Total Phosphorus (µg P/L)")
+
+p6 = 
+  secchi_analysis |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  make_scatter("developed_pct", "secchi_depth",
+  "Developed Land Use vs. Secchi Depth",
+  "Developed Land Use (%)", "Secchi Depth (m)")
+
+(p1 | p4) /
+(p2 | p5) /
+(p3 | p6)
+```
+
+The scatterplots illustrate the relationships between agricultural and developed land use percentages and three water quality indicators, with LOESS curves showing the overall trends. Agricultural land use shows weak positive associations with TN and TP, while developed land use shows weaker and less consistent associations with these outcomes. Both exposures appear to have weak negative associations with Secchi depth. Most observations are concentrated near the bottom of the six scatterplots, reflecting the right-skewed distributions of the outcomes. 
+
+```{r, fig.width=16, fig.height=15, out.width="100%"}
+p11 = 
+  tn_analysis |> 
+  filter(!is.na(ntl_result)) |> 
+  mutate(log_tn = log(ntl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "log_tn",
+  "Agricultural Land Use vs. Log-transformed TN",
+  "Agricultural Land Use (%)", "Log(Total Nitrogen)"
+  )
+
+p22 = 
+  tp_analysis |> 
+  filter(!is.na(ptl_result)) |> 
+  mutate(log_tp = log(ptl_result)) |> 
+  make_scatter(
+  "agricultural_pct", "log_tp",
+  "Agricultural Land Use vs. Log-transformed TP",
+  "Agricultural Land Use (%)", "Log(Total Phosphorus)"
+  )
+
+p33 = 
+  secchi_analysis |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  mutate(log_secchi = log(secchi_depth)) |> 
+  make_scatter("agricultural_pct", "log_secchi",
+  "Agricultural Land Use vs. Log-transformed Secchi Depth",
+  "Agricultural Land Use (%)", "Log(Secchi Depth)")
+
+p44 = 
+  tn_analysis |> 
+  filter(!is.na(ntl_result)) |> 
+  mutate(log_tn = log(ntl_result)) |> 
+  make_scatter(
+  "developed_pct", "log_tn",
+  "Developed Land Use vs. Log-transformed TN",
+  "Developed Land Use (%)", "Log(Total Nitrogen)"
+  )
+
+p55 = 
+  tp_analysis |> 
+  filter(!is.na(ptl_result)) |> 
+  mutate(log_tp = log(ptl_result)) |> 
+  make_scatter(
+  "developed_pct", "log_tp",
+  "Developed Land Use vs. Log-transformed TP",
+  "Developed Land Use (%)", "Log(Total Phosphorus)"
+  )
+
+p66 = 
+  secchi_analysis |> 
+  filter(
+    !(clear_to_bottom %in% "Y"), 
+    !is.na(secchi_depth)
+  ) |> 
+  mutate(log_secchi = log(secchi_depth)) |> 
+  make_scatter("developed_pct", "log_secchi",
+  "Developed Land Use vs. Log-transformed Secchi Depth",
+  "Developed Land Use (%)", "Log(Secchi Depth)")
+
+(p11 | p44) /
+(p22 | p55) /
+(p33 | p66)
+```
+
+Since all three outcomes are right-skewed, we applied log transformation as an initial approach to address their skewness. After transformation, the relationships between agricultural land use percentage and the three outcomes became clearer and appeared approximately linear, although some curvature remained. The relationships with developed land use also became easier to visualize, but most observations were still concentrated at lower developed land use percentages, and some nonliner patterns were still apparent. 
+
+### Distributions of land use and water quality
+
+```{r histograms, fig.width=11, fig.height=6}
+eda_long <- nla_merged |>
+  transmute(
+    longitude = index_lon_dd,
+    latitude = index_lat_dd,
+    `Agricultural land (%)` = agricultural_pct,
+    `Developed land (%)` = developed_pct,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% "Y", NA_real_, secchi_depth
+    )
+  ) |>
+  pivot_longer(
+    cols = -c(longitude, latitude),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  filter(!is.na(value)) |>
+  mutate(variable = forcats::fct_inorder(variable))
+
+ggplot(eda_long, aes(x = value)) +
+  geom_histogram(bins = 30, fill = "#287C83", color = "white") +
+  facet_wrap(vars(variable), scales = "free", ncol = 3) +
+  labs(x = NULL, y = "Number of sampled lakes") +
+  theme_minimal(base_size = 12)
+```
+
+The histograms show the distributions of watershed agricultural and developed land percentages, total nitrogen, total phosphorus, and Secchi depth across sampled lakes. Each panel uses its own axis scales.
+
+### Geographic patterns
+
+```{r lake-maps, fig.width=11, fig.height=9}
+us_states <- ggplot2::map_data("state")
+
+lake_map_data <- eda_long |>
+  filter(
+    between(longitude, -125, -66),
+    between(latitude, 24, 50)
+  ) |>
+  group_by(variable) |>
+  mutate(percentile = 100 * percent_rank(value)) |>
+  ungroup()
+
+ggplot() +
+  geom_polygon(
+    data = us_states,
+    aes(x = long, y = lat, group = group),
+    fill = "grey94", color = "white", linewidth = 0.25
+  ) +
+  geom_point(
+    data = lake_map_data,
+    aes(x = longitude, y = latitude, color = percentile),
+    size = 1.3, alpha = 0.85
+  ) +
+  facet_wrap(vars(variable), ncol = 2) +
+  coord_quickmap(xlim = c(-125, -66), ylim = c(24, 50)) +
+  scale_color_viridis_c(limits = c(0, 100)) +
+  labs(
+    title = "Watershed land use and water quality at sampled lakes",
+    color = "Percentile\nwithin panel",
+    caption = "Each point represents a sampled lake with an available value."
+  ) +
+  theme_void(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+Each point represents a sampled lake in the contiguous United States. Colors show the percentile of each measure among the lakes displayed in that panel.
+
+### Water quality across EPA ecoregions
+
+```{r ecoregion-boxplots, fig.width=11, fig.height=10}
+nla_merged |>
+  transmute(
+    ecoregion = ag_eco9_nm,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% "Y", NA_real_, secchi_depth
+    )
+  ) |>
+  filter(!is.na(ecoregion), ecoregion != "") |>
+  pivot_longer(
+    cols = -ecoregion,
+    names_to = "outcome",
+    values_to = "value",
+    values_drop_na = TRUE
+  ) |>
+  mutate(outcome = forcats::fct_inorder(outcome)) |>
+  ggplot(aes(x = value, y = ecoregion)) +
+  geom_boxplot(fill = "#C5DDE0", outlier.alpha = 0.35) +
+  facet_wrap(vars(outcome), scales = "free_x", ncol = 1) +
+  labs(
+    title = "Water quality across EPA ecoregions",
+    x = NULL,
+    y = NULL
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+The boxplots compare total nitrogen, total phosphorus, and Secchi depth across EPA ecoregions. The line inside each box marks the median, and the box spans the middle 50% of observations.
+
+## Regression Analysis
+
+```{r setup, include=FALSE}
+library(tidyverse)
+library(broom)
+
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+### Analytical Datasets
+
+```{r load-data}
+tn_analysis = readRDS(
+  "data/data_analysis/tn_analysis.rds"
+)
+
+tp_analysis = readRDS(
+  "data/data_analysis/tp_analysis.rds"
+)
+
+secchi_analysis = readRDS(
+  "data/data_analysis/secchi_analysis.rds"
+)
+
+tibble(
+  outcome = c(
+    "Total Nitrogen",
+    "Total Phosphorus",
+    "Secchi Depth"
+  ),
+  sample_size = c(
+    nrow(tn_analysis),
+    nrow(tp_analysis),
+    nrow(secchi_analysis)
+  )
+) |>
+  knitr::kable(
+    caption = "Sample Sizes for the Three Water Quality Outcomes"
+  )
+```
+
+
+### Pre-regression Data Assessment
+
+```{r data-assessment}
+analysis_list = list(
+  "Total Nitrogen" = tn_analysis,
+  "Total Phosphorus" = tp_analysis,
+  "Secchi Depth" = secchi_analysis
+)
+
+outcome_check = tibble(
+  outcome = c(
+    "Total Nitrogen",
+    "Total Phosphorus",
+    "Secchi Depth"
+  ),
+  minimum = c(
+    min(tn_analysis$ntl_result, na.rm = TRUE),
+    min(tp_analysis$ptl_result, na.rm = TRUE),
+    min(secchi_analysis$secchi_depth, na.rm = TRUE)
+  ),
+  nonpositive = c(
+    sum(tn_analysis$ntl_result <= 0, na.rm = TRUE),
+    sum(tp_analysis$ptl_result <= 0, na.rm = TRUE),
+    sum(secchi_analysis$secchi_depth <= 0, na.rm = TRUE)
+  )
+)
+
+outcome_check
+
+covariate_check = map_dfr(
+  analysis_list,
+  ~ .x |>
+    summarize(
+      across(
+        c(
+          agricultural_pct, developed_pct,
+          area_ha, lake_orgn, wsareasqkm,
+          precip9120, tmean9120, ag_eco9
+        ),
+        ~ sum(is.na(.x))
+      )
+    ),
+  .id = "outcome"
+)
+
+covariate_check
+```
+
+
+
+
+```{r predictor-assessment}
+predictor_check = map_dfr(
+  analysis_list,
+  ~ .x |>
+    summarize(
+      exposure_correlation = cor(
+        agricultural_pct, developed_pct
+      ),
+      min_lake_area = min(area_ha),
+      min_watershed_area = min(wsareasqkm),
+      min_weight = min(wgt_tp_core_nla),
+      max_weight = max(wgt_tp_core_nla),
+      n_strata = n_distinct(stratum)
+    ),
+  .id = "outcome"
+)
+
+predictor_check
+
+tn_analysis |>
+  count(lake_orgn)
+
+tn_analysis |>
+  count(ag_eco9)
+```
+
+### Model Specification
+
+```{r prepare-model-data}
+outcome_vars = c(
+  "ntl_result",
+  "ptl_result",
+  "secchi_depth"
+)
+
+model_data = map2(
+  analysis_list,
+  outcome_vars,
+  ~ .x |>
+    mutate(
+      log_outcome = log(.data[[.y]]),
+      agricultural_10 = agricultural_pct / 10,
+      developed_10 = developed_pct / 10,
+      log_lake_area = log(area_ha),
+      log_watershed_area = log(wsareasqkm),
+      lake_orgn = factor(lake_orgn),
+      ag_eco9 = factor(ag_eco9)
+    )
+)
+
+regression_formula = log_outcome ~
+  agricultural_10 + developed_10 +
+  log_lake_area + log_watershed_area +
+  lake_orgn + precip9120 + tmean9120 +
+  ag_eco9
+```
+
+```{r fit-main-models}
+main_models = map(
+  model_data,
+  ~ lm(
+    regression_formula,
+    data = .x
+  )
+)
+
+model_summary = map_dfr(
+  main_models,
+  ~ broom::glance(.x),
+  .id = "outcome"
+) |>
+  select(
+    outcome,
+    nobs,
+    r.squared,
+    adj.r.squared,
+    sigma
+  )
+
+model_summary |>
+  knitr::kable(
+    digits = 3,
+    caption = "Summary of Unweighted Regression Models"
+  )
+```
+
+
+### Estimated Associations Between Land Use and Water Quality
+
+```{r regression-results}
+main_results = map_dfr(
+  main_models,
+  ~ broom::tidy(.x, conf.int = TRUE),
+  .id = "outcome"
+) |>
+  filter(
+    term %in% c("agricultural_10", "developed_10")
+  ) |>
+  mutate(
+    exposure = recode(
+      term,
+      agricultural_10 = "Agricultural land",
+      developed_10 = "Developed land"
+    ),
+    percent_change = 100 * (exp(estimate) - 1),
+    lower_ci = 100 * (exp(conf.low) - 1),
+    upper_ci = 100 * (exp(conf.high) - 1)
+  ) |>
+  select(
+    outcome,
+    exposure,
+    estimate,
+    percent_change,
+    lower_ci,
+    upper_ci,
+    p.value
+  )
+
+main_results |>
+  knitr::kable(
+    digits = 3,
+    caption = "Adjusted Associations per 10-Percentage-Point Increase in Land Use"
+  )
+```
+
+
+### Visualization of Adjusted Associations
+
+```{r coefficient-plot, fig.width=9, fig.height=5}
+main_results |>
+  mutate(
+    outcome = factor(
+      outcome,
+      levels = c(
+        "Secchi Depth",
+        "Total Phosphorus",
+        "Total Nitrogen"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = outcome,
+      y = percent_change,
+      color = exposure
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
+  geom_point(
+    position = position_dodge(width = 0.5),
+    size = 3
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = lower_ci,
+      ymax = upper_ci
+    ),
+    position = position_dodge(width = 0.5),
+    width = 0.15
+  ) +
+  coord_flip() +
+  scale_color_manual(
+    values = c(
+      "Agricultural land" = "#287D8E",
+      "Developed land" = "#D97941"
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = "Estimated Change in Outcome (%)",
+    color = "Land Use",
+    title = "Adjusted Associations Between Land Use and Water Quality",
+    subtitle = "Per 10-percentage-point increase in land use",
+    caption = "Error bars represent 95% confidence intervals from unweighted models."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+
+## Model Diagnostics
+
+```{r residual-diagnostics, fig.width=10, fig.height=4}
+diagnostic_df = map_dfr(
+  main_models,
+  ~ broom::augment(.x),
+  .id = "outcome"
+)
+
+diagnostic_df |>
+  ggplot(aes(x = .fitted, y = .resid)) +
+  geom_point(alpha = 0.3, color = "#287D8E") +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed"
+  ) +
+  geom_smooth(
+    method = "loess",
+    se = FALSE,
+    color = "#D97941"
+  ) +
+  facet_wrap(~ outcome, scales = "free") +
+  labs(
+    x = "Fitted Values",
+    y = "Residuals",
+    title = "Residuals versus Fitted Values"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+```{r qq-diagnostics, fig.width=10, fig.height=4}
+diagnostic_df |>
+  ggplot(aes(sample = .std.resid)) +
+  stat_qq(alpha = 0.4, color = "#287D8E") +
+  stat_qq_line(color = "#D97941") +
+  facet_wrap(~ outcome) +
+  labs(
+    x = "Theoretical Quantiles",
+    y = "Standardized Residuals",
+    title = "Normal Q-Q Plots for Regression Models"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+
+The residuals versus fitted values plots show that residuals are generally centered around zero for all three models, although some curvature and variation in residual spread remain. The Q-Q plots indicate that residuals are approximately normally distributed in the central portion of the distributions, with noticeable deviations in the tails. Overall, the log-transformed linear regression models provide a reasonable starting point for examining associations between land use and water quality, although potential nonlinearity, heteroscedasticity, and extreme observations should be considered when interpreting the results.
+
+
+### Multicollinearity Assessment
+
+```{r vif-assessment}
+vif_results = map_dfr(
+  main_models,
+  function(model) {
+    model_df = model.frame(model)
+    predictors = attr(terms(model), "term.labels")
+
+    map_dfr(
+      c("agricultural_10", "developed_10"),
+      function(exposure) {
+        auxiliary_model = lm(
+          reformulate(
+            setdiff(predictors, exposure),
+            response = exposure
+          ),
+          data = model_df
+        )
+
+        tibble(
+          exposure = exposure,
+          vif = 1 / (1 - summary(auxiliary_model)$r.squared)
+        )
+      }
+    )
+  },
+  .id = "outcome"
+)
+
+vif_results |>
+  knitr::kable(
+    digits = 3,
+    caption = "Variance Inflation Factors for Land Use Exposures"
+  )
+```
+
+
+
+The variance inflation factors for agricultural and developed land use range from 1.20 to 1.46 across the three regression models. All values are well below the commonly used threshold of 5, suggesting that multicollinearity is not a major concern for the two primary exposures. Therefore, both land use variables were retained in all three regression models.
+
+
+
+## Survey-weighted Sensitivity Analysis
+
+```{r survey-design-check}
+survey_check = map_dfr(
+  model_data,
+  function(df) {
+    strata_counts = df |>
+      count(stratum)
+
+    tibble(
+      sample_size = nrow(df),
+      missing_weights = sum(is.na(df$wgt_tp_core_nla)),
+      invalid_weights = sum(
+        !is.finite(df$wgt_tp_core_nla) |
+          df$wgt_tp_core_nla <= 0
+      ),
+      missing_strata = sum(is.na(df$stratum)),
+      n_strata = nrow(strata_counts),
+      min_stratum_size = min(strata_counts$n),
+      singleton_strata = sum(strata_counts$n == 1)
+    )
+  },
+  .id = "outcome"
+)
+
+survey_check |>
+  knitr::kable(
+    caption = "Assessment of Survey Design Variables"
+  )
+```
+
+
+### Survey-weighted Regression Models
+
+```{r fit-weighted-models}
+survey_designs = map(
+  model_data,
+  ~ survey::svydesign(
+    ids = ~1,
+    strata = ~stratum,
+    weights = ~wgt_tp_core_nla,
+    data = .x
+  )
+)
+
+weighted_models = map(
+  survey_designs,
+  ~ survey::svyglm(
+    regression_formula,
+    design = .x,
+    family = gaussian()
+  )
+)
+
+weighted_results = map_dfr(
+  weighted_models,
+  ~ broom::tidy(.x, conf.int = TRUE),
+  .id = "outcome"
+) |>
+  filter(
+    term %in% c("agricultural_10", "developed_10")
+  ) |>
+  mutate(
+    exposure = recode(
+      term,
+      agricultural_10 = "Agricultural land",
+      developed_10 = "Developed land"
+    ),
+    percent_change = 100 * (exp(estimate) - 1),
+    lower_ci = 100 * (exp(conf.low) - 1),
+    upper_ci = 100 * (exp(conf.high) - 1)
+  ) |>
+  select(
+    outcome,
+    exposure,
+    estimate,
+    percent_change,
+    lower_ci,
+    upper_ci,
+    p.value
+  )
+
+weighted_results |>
+  knitr::kable(
+    digits = 3,
+    caption = "Survey-weighted Associations Between Land Use and Water Quality"
+  )
+```
+
+
+### Comparison of Weighted and Unweighted Results
+
+```{r sensitivity-comparison, fig.width=10, fig.height=5}
+comparison_results = bind_rows(
+  main_results |>
+    mutate(model = "Unweighted"),
+  weighted_results |>
+    mutate(model = "Survey-weighted")
+)
+
+comparison_results |>
+  mutate(
+    outcome = factor(
+      outcome,
+      levels = c(
+        "Secchi Depth",
+        "Total Phosphorus",
+        "Total Nitrogen"
+      )
+    )
+  ) |>
+  ggplot(
+    aes(
+      x = outcome,
+      y = percent_change,
+      color = model
+    )
+  ) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "gray50"
+  ) +
+  geom_point(
+    position = position_dodge(width = 0.5),
+    size = 3
+  ) +
+  geom_errorbar(
+    aes(
+      ymin = lower_ci,
+      ymax = upper_ci
+    ),
+    position = position_dodge(width = 0.5),
+    width = 0.15
+  ) +
+  facet_wrap(~ exposure) +
+  coord_flip() +
+  scale_color_manual(
+    values = c(
+      "Unweighted" = "#287D8E",
+      "Survey-weighted" = "#D97941"
+    )
+  ) +
+  labs(
+    x = NULL,
+    y = "Estimated Change in Outcome (%)",
+    color = "Model",
+    title = "Sensitivity Analysis: Weighted vs. Unweighted Models",
+    subtitle = "Per 10-percentage-point increase in land use",
+    caption = "Error bars represent 95% confidence intervals."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+
+The survey-weighted regression models produced results that were generally consistent with those from the unweighted models. Agricultural land use remained positively associated with total nitrogen and total phosphorus concentrations and negatively associated with Secchi depth. Developed land use remained positively associated with both nutrient concentrations, while its association with Secchi depth was not statistically significant in either analysis.
+
+Although the magnitudes of some estimates changed after incorporating survey weights, the directions of all six associations and their statistical significance at the 0.05 level remained unchanged. These findings suggest that the main results are reasonably robust to the weighting approach used in this sensitivity analysis.
+
+The sensitivity analysis used the EPA's adjusted target population weights (`WGT_TP_CORE_NLA`) and survey strata (`STRATUM`). According to the NLA 2022 site information metadata, these weights are intended for target population estimation based on sampled sites and account for certain forms of nonresponse. However, our models do not fully reproduce the spatially balanced sampling design or variance estimation procedures used by the EPA. Therefore, the weighted results are interpreted as a sensitivity analysis rather than formal national population estimates.
+
+
+### Assessment of Duplicate Lake Observations
+
+```{r duplicate-lake-check}
+duplicate_check = map_dfr(
+  model_data,
+  ~ summarize(
+    .x,
+    sample_size = n(),
+    unique_lakes = n_distinct(site_id),
+    duplicate_lakes = n() - n_distinct(site_id),
+    missing_ids = sum(is.na(site_id))
+  ),
+  .id = "outcome"
+)
+
+duplicate_check |>
+  knitr::kable(
+    caption = "Assessment of Duplicate Lake Observations"
+  )
+```
+
+## Discussion
+
+### Overall Findings
+
+Our analysis suggests that agricultural and developed land use are associated with poorer lake water quality. After adjusting for lake characteristics, climate, and ecoregion, a 10-percentage-point increase in agricultural land use was associated with approximately 11.2% higher total nitrogen, 16.4% higher total phosphorus, and 7.4% lower Secchi depth.
+
+Developed land use was also positively associated with total nitrogen and total phosphorus, although its association with Secchi depth was not statistically significant. Agricultural land use generally showed stronger estimated associations with water quality than developed land use.
+
+The survey-weighted sensitivity analysis produced consistent directions of association, providing additional support for our main findings.
+
+### Limitations
+
+Several limitations should be considered when interpreting these results. First, the observational and cross-sectional nature of the data prevents us from establishing causal relationships between land use and lake water quality. Second, although our regression models adjusted for several environmental and geographical characteristics, unmeasured confounding may remain.
+
+Third, the model diagnostics revealed some departures from normality, potential nonlinearity, and variation in residual spread. Fourth, although the sensitivity analysis incorporated survey weights and strata, it did not fully account for the spatial sampling design of the NLA.
+
+Finally, differences in analytical sample sizes across the three outcomes, particularly the exclusion of clear-to-bottom Secchi depth measurements, may affect the comparability and generalizability of the results.
