@@ -1196,9 +1196,10 @@ duplicate_check |>
 
 Our analysis suggests that agricultural and developed land use are associated with poorer lake water quality. After adjusting for lake characteristics, climate, and ecoregion, a 10-percentage-point increase in agricultural land use was associated with approximately 11.2% higher total nitrogen, 16.4% higher total phosphorus, and 7.4% lower Secchi depth.
 
-Developed land use was also positively associated with total nitrogen and total phosphorus, although its association with Secchi depth was not statistically significant. Agricultural land use generally showed stronger estimated associations with water quality than developed land use.
+Developed land use was also positively associated with total nitrogen and total phosphorus, although its association with Secchi depth was not statistically significant. Agricultural land use generally showed stronger estimated associations with water quality than developed land use. The survey-weighted sensitivity analysis produced consistent directions of association, providing additional support for our main findings.
 
-The survey-weighted sensitivity analysis produced consistent directions of association, providing additional support for our main findings.
+These findings were consistent with our initial expectations that higher agricultural and developed land use percentages would be associated with increased nutrient concentrations and reduced water clarity. The stronger esitmated associations observed for agricultural land use may reflect nutrient inputs from agricultural activities, such as fertilizer application and runoff. This is also supported by the previous research that identifying agricultural land use as an important watershed-level predictor of lake water quality ([Read et al., 2015](https://pubmed.ncbi.nlm.nih.gov/26465035/)). 
+However, although developed land use was positively associated with TN and TP concentration, its association with Secchi depth was not statistically significant. This difference may partly reflect the fact that water clarity is influenced by multiple factors beyond nutrient concentrations, which includes algal biomass, suspended sediments, and dissolved organic matter ([U.S. EPA, n.d.](https://archive.epa.gov/epa/nutrient-policy-data/n-steps-nutrient-and-response-variable-overviews.html)). 
 
 ### Limitations
 
