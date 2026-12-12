@@ -16,10 +16,7 @@ We focus on agricultural and developed land because they represent distinct form
 The EPA National Lakes Assessment 2022 provides an opportunity to investigate these relationships by linking landscape characteristics with water chemistry, clarity measurements, and sampling locations. We will examine whether greater proportions of agricultural and developed land are associated with higher nutrient concentrations and lower water clarity, and whether these patterns vary across geographic regions. Through maps, exploratory visualizations, and regression analyses accounting for available lake characteristics, we aim to describe how watershed land use relates to water-quality differences among sampled U.S. lakes.
 
 ## Related Work
-
-
-
-
+A study of 1,026 U.S. lakes identified agricultural land use and forest cover as important watershed-scale predictors of water quality ([Read et al., 2015](https://pubmed.ncbi.nlm.nih.gov/26465035/)). A subsequent study found that finer measures of agricultural activity helped explain variation in lake nitrogen and phosphorus in different ways ([USGS](https://www.usgs.gov/publications/granular-measures-agricultural-land-use-influence-lake-nitrogen-and-phosphorus)). These findings motivate our analysis of the 2022 National Lakes Assessment, in which we compare the associations of agricultural and developed land cover with lake nutrients and water clarity.
 
 ## Initial Questions
 
