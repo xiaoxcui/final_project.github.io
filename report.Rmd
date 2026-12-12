@@ -1190,6 +1190,224 @@ duplicate_check |>
   )
 ```
 
+## Regional Differences Analysis
+
+In EDA, the geographic maps showed spatial variation in watershed land use and lake water quality across the United States, and the boxplots demonstrated differences in nutrient concentrations and Secchi depth across EPA ecoregions. These findings motivated us to further explore regional differences in the associations between and water quality, as these relationships may vary across ecoregions.  
+
+### Examine sample sizes across ecoregions
+```{r}
+regional_n_base =
+  bind_rows(
+    tn_analysis |>
+      transmute(
+        ecoregion = ag_eco9,
+        outcome = "TN",
+        value = ntl_result
+      ),
+    tp_analysis |>
+      transmute(
+        ecoregion = ag_eco9,
+        outcome = "TP",
+        value = ptl_result
+      ),
+    secchi_analysis |>
+      transmute(
+        ecoregion = ag_eco9,
+        outcome = "Secchi depth",
+        value = secchi_depth
+      )
+  ) |>
+  filter(
+    !is.na(ecoregion),
+    is.finite(value)
+  ) |>
+  count(ecoregion, outcome, name = "n") |>
+  pivot_wider(
+    names_from = outcome,
+    values_from = n,
+    values_fill = 0
+  ) |>
+  mutate(
+    ecoregion = recode(
+      as.character(ecoregion),
+      "CPL" = "Coastal Plains (CPL)",
+      "NAP" = "Northern Appalachians (NAP)",
+      "NPL" = "Northern Plains (NPL)",
+      "SAP" = "Southern Appalachians (SAP)",
+      "SPL" = "Southern Plains (SPL)",
+      "TPL" = "Temperate Plains (TPL)",
+      "UMW" = "Upper Midwest (UMW)",
+      "WMT" = "Western Mountains (WMT)",
+      "XER" = "Xeric (XER)"
+    )
+  ) |>
+  select(ecoregion, `Secchi depth`, TN, TP)
+
+regional_n =
+  bind_rows(
+    regional_n_base,
+    regional_n_base |>
+      summarise(
+        ecoregion = "Total",
+        across(where(is.numeric), sum)
+      )
+  )
+
+knitr::kable(
+  regional_n,
+  caption = "Sample Sizes by Ecoregion and Water Quality Indicator",
+  col.names = c("Ecoregion", "Secchi Depth", "TN", "TP"),
+  align = c("l", "r", "r", "r")
+)
+```
+
+Based on the table, sample sizes varied across the nine ecoregions, ranging from 59 to 167 observations per region depending on the water quality indicator. These sample sizes seemed to be adequate for exploratory regional comparisons. 
+
+### Correlation heatmap
+```{r}
+# Organize the datasets
+regional_data =
+  bind_rows(
+    tn_analysis |>
+      transmute(
+        ecoregion = ag_eco9,
+        agricultural_pct,
+        developed_pct,
+        outcome = "TN",
+        value = ntl_result
+      ),
+    tp_analysis |>
+      transmute(
+        ecoregion = ag_eco9,
+        agricultural_pct,
+        developed_pct,
+        outcome = "TP",
+        value = ptl_result
+      ),
+    secchi_analysis |>
+      transmute(
+        ecoregion = ag_eco9,
+        agricultural_pct,
+        developed_pct,
+        outcome = "Secchi depth",
+        value = secchi_depth
+      )
+  ) |>
+  pivot_longer(
+    cols = c(agricultural_pct, developed_pct),
+    names_to = "exposure",
+    values_to = "land_use_pct"
+  ) |>
+  filter(
+    !is.na(ecoregion),
+    is.finite(value),
+    is.finite(land_use_pct)
+  ) |>
+  mutate(
+    exposure = recode(
+      exposure,
+      agricultural_pct = "Agricultural land use",
+      developed_pct = "Developed land use"
+    )
+  )
+
+# Calculate Spearman correlation by ecoregion
+regional_cor =
+  regional_data |>
+  group_by(ecoregion, exposure, outcome) |>
+  summarise(
+    n = n(),
+    correlation = if (
+      n() >= 3 &&
+      n_distinct(land_use_pct) > 1 &&
+      n_distinct(value) > 1
+    ) {
+      cor(
+        land_use_pct,
+        value,
+        method = "spearman"
+      )
+    } else {
+      NA_real_
+    },
+    .groups = "drop"
+  ) |>
+  arrange(ecoregion, exposure, outcome)
+
+# Draw a correlation heatmap
+regional_cor =
+  regional_cor |>
+  mutate(
+    ecoregion = factor(
+      ecoregion,
+      levels = c(
+        "CPL", "NAP", "NPL", "SAP", "SPL",
+        "TPL", "UMW", "WMT", "XER"
+      )
+    ),
+    outcome = factor(
+      outcome,
+      levels = c("TN", "TP", "Secchi depth")
+    ),
+    exposure = factor(
+      exposure,
+      levels = c(
+        "Agricultural land use",
+        "Developed land use"
+      )
+    )
+  )
+
+ggplot(
+  regional_cor,
+  aes(
+    x = ecoregion,
+    y = outcome,
+    fill = correlation
+  )
+) +
+  geom_tile(
+    color = "white",
+    linewidth = 0.5
+  ) +
+  geom_text(
+    aes(label = sprintf("%.2f", correlation)),
+    size = 3.5,
+    na.rm = TRUE
+  ) +
+  facet_wrap(
+    ~ exposure,
+    ncol = 1
+  ) +
+  scale_fill_gradient2(
+    low = "#4575B4",
+    mid = "white",
+    high = "#D95F5F",
+    midpoint = 0,
+    limits = c(-1, 1),
+    na.value = "grey90"
+  ) +
+  labs(
+    title = "Spearman correlations between land use and water quality across ecoregions",
+    x = "Ecoregion",
+    y = "Water Quality Indicator",
+    fill = "Spearman's rho",
+    caption = "Unweighted correlations based on complete exposure-outcome pairs."
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 90,
+      hjust = 1
+    ),
+    panel.grid = element_blank()
+  )
+```
+
+The Spearman correlation heatmap revealed regional variation in the associations between land use and water quality. Agricultural land use showed consistent positive correlations with TN and TP and negative correlations with Secchi depth across all nine ecoregions, although the strength of these correlations varied. The strongest positive correlations between agricultural land use and TN (ρ = 0.62) and TP (ρ = 0.45) were observed in the Upper Midwest, while the strongest negative correlation with Secchi depth was observed in the Southern Plains (ρ = -0.37).
+
+The correlations between developed land use and water quality were less consistent. For example, developed land use was positively correlated with TN (ρ = 0.39) and TP (ρ = 0.36) in the Northern Appalachians, but negatively correlated with TN (ρ = -0.29) and TP (ρ = -0.15) in the Southern Plains. These findings suggest potential regional heterogeneity in land use-water quality relationships, particularly for developed land use. However, these unadjusted correlations are exploratory and do not establish statistically significant differences between ecoregions.
+
 ## Discussion
 
 ### Overall Findings
@@ -1200,6 +1418,10 @@ Developed land use was also positively associated with total nitrogen and total 
 
 These findings were consistent with our initial expectations that higher agricultural and developed land use percentages would be associated with increased nutrient concentrations and reduced water clarity. The stronger esitmated associations observed for agricultural land use may reflect nutrient inputs from agricultural activities, such as fertilizer application and runoff. This is also supported by the previous research that identifying agricultural land use as an important watershed-level predictor of lake water quality ([Read et al., 2015](https://pubmed.ncbi.nlm.nih.gov/26465035/)). 
 However, although developed land use was positively associated with TN and TP concentration, its association with Secchi depth was not statistically significant. This difference may partly reflect the fact that water clarity is influenced by multiple factors beyond nutrient concentrations, which includes algal biomass, suspended sediments, and dissolved organic matter ([U.S. EPA, n.d.](https://archive.epa.gov/epa/nutrient-policy-data/n-steps-nutrient-and-response-variable-overviews.html)). 
+
+Our regional analysis also showed differences in land use and water quality across ecoregions. Agricultural land use was positively correlated with TN and TP and negatively correlated with Secchi depth across all nine ecoregions, although the strength of these correlations varied. The correlations between developed land use and water quality were less consistent.
+
+These regional differences may have several possible explanations. One possibility is that ecoregion acts as an effect modifier, meaning that the associations between land use and water quality may vary across ecological regions. Alternatively, the observed differences may partly reflect confounding, as environmental characteristics such as lake depth, lake area, and watershed conditions vary across ecoregions and may be associated with both land use and water quality. Although several of these factors were included in our overall adjusted regression models, the regional correlation analyses were unadjusted. Further research using ecoregion-stratified multivariable regression models and interaction terms between land use and ecoregion could help determine whether these regional differences persist after accounting for potential confounders.
 
 ### Limitations
 

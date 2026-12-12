@@ -323,6 +323,9 @@ div.tocify {
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
+  <a href="proposal.html">Proposal</a>
+</li>
+<li>
   <a href="data.html">Data</a>
 </li>
 <li>
@@ -336,7 +339,7 @@ div.tocify {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="EDA.html">Exploratory Data Analysis</a>
+      <a href="EDA.html">Exploratory Data Analisis</a>
     </li>
     <li>
       <a href="results.html">Statistical Analisis</a>
@@ -471,10 +474,14 @@ outcome_check</code></pre>
 )
 
 covariate_check</code></pre>
-<pre><code>##            outcome agricultural_pct developed_pct area_ha lake_orgn wsareasqkm precip9120 tmean9120 ag_eco9
-## 1   Total Nitrogen                0             0       0         0          0          0         0       0
-## 2 Total Phosphorus                0             0       0         0          0          0         0       0
-## 3     Secchi Depth                0             0       0         0          0          0         0       0</code></pre>
+<pre><code>##            outcome agricultural_pct developed_pct area_ha lake_orgn wsareasqkm
+## 1   Total Nitrogen                0             0       0         0          0
+## 2 Total Phosphorus                0             0       0         0          0
+## 3     Secchi Depth                0             0       0         0          0
+##   precip9120 tmean9120 ag_eco9
+## 1          0         0       0
+## 2          0         0       0
+## 3          0         0       0</code></pre>
 <pre class="r"><code>predictor_check = map_dfr(
   analysis_list,
   ~ .x |&gt;
@@ -492,10 +499,14 @@ covariate_check</code></pre>
 )
 
 predictor_check</code></pre>
-<pre><code>##            outcome exposure_correlation min_lake_area min_watershed_area min_weight max_weight n_strata
-## 1   Total Nitrogen           -0.1258668      1.001592         0.02241223   4.333333   4525.091       48
-## 2 Total Phosphorus           -0.1270842      1.001592         0.02241223   4.333333   4525.091       48
-## 3     Secchi Depth           -0.1404705      1.001592         0.02241223   4.333333   4525.091       48</code></pre>
+<pre><code>##            outcome exposure_correlation min_lake_area min_watershed_area
+## 1   Total Nitrogen           -0.1258668      1.001592         0.02241223
+## 2 Total Phosphorus           -0.1270842      1.001592         0.02241223
+## 3     Secchi Depth           -0.1404705      1.001592         0.02241223
+##   min_weight max_weight n_strata
+## 1   4.333333   4525.091       48
+## 2   4.333333   4525.091       48
+## 3   4.333333   4525.091       48</code></pre>
 <pre class="r"><code>tn_analysis |&gt;
   count(lake_orgn)</code></pre>
 <pre><code>##   lake_orgn   n
@@ -1289,6 +1300,317 @@ duplicate_check |&gt;
 </table>
 </div>
 </div>
+<div id="regional-differences-analysis" class="section level2">
+<h2>Regional Differences Analysis</h2>
+<p>In EDA, the geographic maps showed spatial variation in watershed
+land use and lake water quality across the United States, and the
+boxplots demonstrated differences in nutrient concentrations and Secchi
+depth across EPA ecoregions. These findings motivated us to further
+explore regional differences in the associations between and water
+quality, as these relationships may vary across ecoregions.</p>
+<div id="examine-sample-sizes-across-ecoregions" class="section level3">
+<h3>Examine sample sizes across ecoregions</h3>
+<pre class="r"><code>regional_n_base =
+  bind_rows(
+    tn_analysis |&gt;
+      transmute(
+        ecoregion = ag_eco9,
+        outcome = &quot;TN&quot;,
+        value = ntl_result
+      ),
+    tp_analysis |&gt;
+      transmute(
+        ecoregion = ag_eco9,
+        outcome = &quot;TP&quot;,
+        value = ptl_result
+      ),
+    secchi_analysis |&gt;
+      transmute(
+        ecoregion = ag_eco9,
+        outcome = &quot;Secchi depth&quot;,
+        value = secchi_depth
+      )
+  ) |&gt;
+  filter(
+    !is.na(ecoregion),
+    is.finite(value)
+  ) |&gt;
+  count(ecoregion, outcome, name = &quot;n&quot;) |&gt;
+  pivot_wider(
+    names_from = outcome,
+    values_from = n,
+    values_fill = 0
+  ) |&gt;
+  mutate(
+    ecoregion = recode(
+      as.character(ecoregion),
+      &quot;CPL&quot; = &quot;Coastal Plains (CPL)&quot;,
+      &quot;NAP&quot; = &quot;Northern Appalachians (NAP)&quot;,
+      &quot;NPL&quot; = &quot;Northern Plains (NPL)&quot;,
+      &quot;SAP&quot; = &quot;Southern Appalachians (SAP)&quot;,
+      &quot;SPL&quot; = &quot;Southern Plains (SPL)&quot;,
+      &quot;TPL&quot; = &quot;Temperate Plains (TPL)&quot;,
+      &quot;UMW&quot; = &quot;Upper Midwest (UMW)&quot;,
+      &quot;WMT&quot; = &quot;Western Mountains (WMT)&quot;,
+      &quot;XER&quot; = &quot;Xeric (XER)&quot;
+    )
+  ) |&gt;
+  select(ecoregion, `Secchi depth`, TN, TP)
+
+regional_n =
+  bind_rows(
+    regional_n_base,
+    regional_n_base |&gt;
+      summarise(
+        ecoregion = &quot;Total&quot;,
+        across(where(is.numeric), sum)
+      )
+  )
+
+knitr::kable(
+  regional_n,
+  caption = &quot;Sample Sizes by Ecoregion and Water Quality Indicator&quot;,
+  col.names = c(&quot;Ecoregion&quot;, &quot;Secchi Depth&quot;, &quot;TN&quot;, &quot;TP&quot;),
+  align = c(&quot;l&quot;, &quot;r&quot;, &quot;r&quot;, &quot;r&quot;)
+)</code></pre>
+<table>
+<caption>Sample Sizes by Ecoregion and Water Quality Indicator</caption>
+<thead>
+<tr class="header">
+<th align="left">Ecoregion</th>
+<th align="right">Secchi Depth</th>
+<th align="right">TN</th>
+<th align="right">TP</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Coastal Plains (CPL)</td>
+<td align="right">115</td>
+<td align="right">124</td>
+<td align="right">124</td>
+</tr>
+<tr class="even">
+<td align="left">Northern Appalachians (NAP)</td>
+<td align="right">82</td>
+<td align="right">97</td>
+<td align="right">97</td>
+</tr>
+<tr class="odd">
+<td align="left">Northern Plains (NPL)</td>
+<td align="right">59</td>
+<td align="right">67</td>
+<td align="right">67</td>
+</tr>
+<tr class="even">
+<td align="left">Southern Appalachians (SAP)</td>
+<td align="right">92</td>
+<td align="right">95</td>
+<td align="right">95</td>
+</tr>
+<tr class="odd">
+<td align="left">Southern Plains (SPL)</td>
+<td align="right">80</td>
+<td align="right">82</td>
+<td align="right">82</td>
+</tr>
+<tr class="even">
+<td align="left">Temperate Plains (TPL)</td>
+<td align="right">159</td>
+<td align="right">167</td>
+<td align="right">167</td>
+</tr>
+<tr class="odd">
+<td align="left">Upper Midwest (UMW)</td>
+<td align="right">129</td>
+<td align="right">142</td>
+<td align="right">139</td>
+</tr>
+<tr class="even">
+<td align="left">Western Mountains (WMT)</td>
+<td align="right">107</td>
+<td align="right">138</td>
+<td align="right">138</td>
+</tr>
+<tr class="odd">
+<td align="left">Xeric (XER)</td>
+<td align="right">65</td>
+<td align="right">68</td>
+<td align="right">68</td>
+</tr>
+<tr class="even">
+<td align="left">Total</td>
+<td align="right">888</td>
+<td align="right">980</td>
+<td align="right">977</td>
+</tr>
+</tbody>
+</table>
+<p>Based on the table, sample sizes varied across the nine ecoregions,
+ranging from 59 to 167 observations per region depending on the water
+quality indicator. These sample sizes seemed to be adequate for
+exploratory regional comparisons.</p>
+</div>
+<div id="correlation-heatmap" class="section level3">
+<h3>Correlation heatmap</h3>
+<pre class="r"><code># Organize the datasets
+regional_data =
+  bind_rows(
+    tn_analysis |&gt;
+      transmute(
+        ecoregion = ag_eco9,
+        agricultural_pct,
+        developed_pct,
+        outcome = &quot;TN&quot;,
+        value = ntl_result
+      ),
+    tp_analysis |&gt;
+      transmute(
+        ecoregion = ag_eco9,
+        agricultural_pct,
+        developed_pct,
+        outcome = &quot;TP&quot;,
+        value = ptl_result
+      ),
+    secchi_analysis |&gt;
+      transmute(
+        ecoregion = ag_eco9,
+        agricultural_pct,
+        developed_pct,
+        outcome = &quot;Secchi depth&quot;,
+        value = secchi_depth
+      )
+  ) |&gt;
+  pivot_longer(
+    cols = c(agricultural_pct, developed_pct),
+    names_to = &quot;exposure&quot;,
+    values_to = &quot;land_use_pct&quot;
+  ) |&gt;
+  filter(
+    !is.na(ecoregion),
+    is.finite(value),
+    is.finite(land_use_pct)
+  ) |&gt;
+  mutate(
+    exposure = recode(
+      exposure,
+      agricultural_pct = &quot;Agricultural land use&quot;,
+      developed_pct = &quot;Developed land use&quot;
+    )
+  )
+
+# Calculate Spearman correlation by ecoregion
+regional_cor =
+  regional_data |&gt;
+  group_by(ecoregion, exposure, outcome) |&gt;
+  summarise(
+    n = n(),
+    correlation = if (
+      n() &gt;= 3 &amp;&amp;
+      n_distinct(land_use_pct) &gt; 1 &amp;&amp;
+      n_distinct(value) &gt; 1
+    ) {
+      cor(
+        land_use_pct,
+        value,
+        method = &quot;spearman&quot;
+      )
+    } else {
+      NA_real_
+    },
+    .groups = &quot;drop&quot;
+  ) |&gt;
+  arrange(ecoregion, exposure, outcome)
+
+# Draw a correlation heatmap
+regional_cor =
+  regional_cor |&gt;
+  mutate(
+    ecoregion = factor(
+      ecoregion,
+      levels = c(
+        &quot;CPL&quot;, &quot;NAP&quot;, &quot;NPL&quot;, &quot;SAP&quot;, &quot;SPL&quot;,
+        &quot;TPL&quot;, &quot;UMW&quot;, &quot;WMT&quot;, &quot;XER&quot;
+      )
+    ),
+    outcome = factor(
+      outcome,
+      levels = c(&quot;TN&quot;, &quot;TP&quot;, &quot;Secchi depth&quot;)
+    ),
+    exposure = factor(
+      exposure,
+      levels = c(
+        &quot;Agricultural land use&quot;,
+        &quot;Developed land use&quot;
+      )
+    )
+  )
+
+ggplot(
+  regional_cor,
+  aes(
+    x = ecoregion,
+    y = outcome,
+    fill = correlation
+  )
+) +
+  geom_tile(
+    color = &quot;white&quot;,
+    linewidth = 0.5
+  ) +
+  geom_text(
+    aes(label = sprintf(&quot;%.2f&quot;, correlation)),
+    size = 3.5,
+    na.rm = TRUE
+  ) +
+  facet_wrap(
+    ~ exposure,
+    ncol = 1
+  ) +
+  scale_fill_gradient2(
+    low = &quot;#4575B4&quot;,
+    mid = &quot;white&quot;,
+    high = &quot;#D95F5F&quot;,
+    midpoint = 0,
+    limits = c(-1, 1),
+    na.value = &quot;grey90&quot;
+  ) +
+  labs(
+    title = &quot;Spearman correlations between land use and water quality across ecoregions&quot;,
+    x = &quot;Ecoregion&quot;,
+    y = &quot;Water Quality Indicator&quot;,
+    fill = &quot;Spearman&#39;s rho&quot;,
+    caption = &quot;Unweighted correlations based on complete exposure-outcome pairs.&quot;
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(
+      angle = 90,
+      hjust = 1
+    ),
+    panel.grid = element_blank()
+  )</code></pre>
+<p><img src="results_files/figure-html/unnamed-chunk-2-1.png" alt="" width="672" /></p>
+<p>The Spearman correlation heatmap revealed regional variation in the
+associations between land use and water quality. Agricultural land use
+showed consistent positive correlations with TN and TP and negative
+correlations with Secchi depth across all nine ecoregions, although the
+strength of these correlations varied. The strongest positive
+correlations between agricultural land use and TN (ρ = 0.62) and TP (ρ =
+0.45) were observed in the Upper Midwest, while the strongest negative
+correlation with Secchi depth was observed in the Southern Plains (ρ =
+-0.37).</p>
+<p>The correlations between developed land use and water quality were
+less consistent. For example, developed land use was positively
+correlated with TN (ρ = 0.39) and TP (ρ = 0.36) in the Northern
+Appalachians, but negatively correlated with TN (ρ = -0.29) and TP (ρ =
+-0.15) in the Southern Plains. These findings suggest potential regional
+heterogeneity in land use-water quality relationships, particularly for
+developed land use. However, these unadjusted correlations are
+exploratory and do not establish statistically significant differences
+between ecoregions.</p>
+</div>
+</div>
 <div id="overall-findings" class="section level2">
 <h2>Overall Findings</h2>
 <p>Our analysis suggests that agricultural and developed land use are
@@ -1305,6 +1627,12 @@ use.</p>
 <p>The survey-weighted sensitivity analysis produced consistent
 directions of association, providing additional support for our main
 findings.</p>
+<p>Our regional analysis also showed differences in land use and water
+quality across ecoregions. Agricultural land use was positively
+correlated with TN and TP and negatively correlated with Secchi depth
+across all nine ecoregions, although the strength of these correlations
+varied. The correlations between developed land use and water quality
+were less consistent.</p>
 </div>
 <div id="limitations" class="section level2">
 <h2>Limitations</h2>
