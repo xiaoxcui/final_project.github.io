@@ -323,6 +323,9 @@ div.tocify {
     <div id="navbar" class="navbar-collapse collapse">
       <ul class="nav navbar-nav">
         <li>
+  <a href="proposal.html">Proposal</a>
+</li>
+<li>
   <a href="data.html">Data</a>
 </li>
 <li>
@@ -336,7 +339,7 @@ div.tocify {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="EDA.html">Exploratory Data Analysis</a>
+      <a href="EDA.html">Exploratory Data Analisis</a>
     </li>
     <li>
       <a href="results.html">Statistical Analisis</a>
@@ -396,6 +399,16 @@ U.S. lakes.</p>
 </div>
 <div id="related-work" class="section level2">
 <h2>Related Work</h2>
+<p>A study of 1,026 U.S. lakes identified agricultural land use and
+forest cover as important watershed-scale predictors of water quality
+(<a href="https://pubmed.ncbi.nlm.nih.gov/26465035/">Read et al.,
+2015</a>). A subsequent study found that finer measures of agricultural
+activity helped explain variation in lake nitrogen and phosphorus in
+different ways (<a
+href="https://www.usgs.gov/publications/granular-measures-agricultural-land-use-influence-lake-nitrogen-and-phosphorus">USGS</a>).
+These findings motivate our analysis of the 2022 National Lakes
+Assessment, in which we compare the associations of agricultural and
+developed land cover with lake nutrients and water clarity.</p>
 </div>
 <div id="initial-questions" class="section level2">
 <h2>Initial Questions</h2>
@@ -654,7 +667,7 @@ the dataset.</p>
 <pre><code>## ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ## ✔ dplyr     1.2.1     ✔ readr     2.2.0
 ## ✔ forcats   1.0.1     ✔ stringr   1.6.0
-## ✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+## ✔ ggplot2   4.0.5     ✔ tibble    3.3.1
 ## ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
 ## ✔ purrr     1.2.2     
 ## ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
@@ -1145,8 +1158,43 @@ saveRDS(secchi_analysis, &quot;data/data_analysis/secchi_analysis.rds&quot;)</co
 </div>
 <div id="exploratory-data-analysis" class="section level2">
 <h2>Exploratory Data Analysis</h2>
-<pre class="r"><code>library(tidyverse)
-library(patchwork)
+<div id="distributions-of-land-use-and-water-quality"
+class="section level3">
+<h3>Distributions of land use and water quality</h3>
+<pre class="r"><code>eda_long &lt;- nla_merged |&gt;
+  transmute(
+    longitude = index_lon_dd,
+    latitude = index_lat_dd,
+    `Agricultural land (%)` = agricultural_pct,
+    `Developed land (%)` = developed_pct,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% &quot;Y&quot;, NA_real_, secchi_depth
+    )
+  ) |&gt;
+  pivot_longer(
+    cols = -c(longitude, latitude),
+    names_to = &quot;variable&quot;,
+    values_to = &quot;value&quot;
+  ) |&gt;
+  filter(!is.na(value)) |&gt;
+  mutate(variable = forcats::fct_inorder(variable))
+
+ggplot(eda_long, aes(x = value)) +
+  geom_histogram(bins = 30, fill = &quot;#287C83&quot;, color = &quot;white&quot;) +
+  facet_wrap(vars(variable), scales = &quot;free&quot;, ncol = 3) +
+  labs(x = NULL, y = &quot;Number of sampled lakes&quot;) +
+  theme_minimal(base_size = 12)</code></pre>
+<p><img src="report_files/figure-html/histograms-1.png" alt="" width="1056" /></p>
+<p>The histograms show the distributions of watershed agricultural and
+developed land percentages, total nitrogen, total phosphorus, and Secchi
+depth across sampled lakes. Each panel uses its own axis scales.</p>
+</div>
+<div id="relationships-between-land-use-and-water-quality-indicators"
+class="section level3">
+<h3>Relationships between land use and water quality indicators</h3>
+<pre class="r"><code>library(patchwork)
 
 make_scatter = function(data, x, y, title, x_label, y_label) {
   data |&gt;
@@ -1220,7 +1268,10 @@ p6 =
 
 (p1 | p4) /
 (p2 | p5) /
-(p3 | p6)</code></pre>
+(p3 | p6) + 
+  plot_annotation(
+    title = &quot;Scatterplots of Land Use Percentages and Water Quality Indicators&quot;
+  )</code></pre>
 <p><img src="report_files/figure-html/unnamed-chunk-7-1.png" alt="" width="100%" /></p>
 <p>The scatterplots illustrate the relationships between agricultural
 and developed land use percentages and three water quality indicators,
@@ -1231,6 +1282,12 @@ Both exposures appear to have weak negative associations with Secchi
 depth. Most observations are concentrated near the bottom of the six
 scatterplots, reflecting the right-skewed distributions of the
 outcomes.</p>
+</div>
+<div
+id="relationships-between-land-use-and-log-transformed-water-quality"
+class="section level3">
+<h3>Relationships between land use and log-transformed water
+quality</h3>
 <pre class="r"><code>p11 = 
   tn_analysis |&gt; 
   filter(!is.na(ntl_result)) |&gt; 
@@ -1295,7 +1352,10 @@ p66 =
 
 (p11 | p44) /
 (p22 | p55) /
-(p33 | p66)</code></pre>
+(p33 | p66) + 
+  plot_annotation(
+    title = &quot;Scatterplots of Land Use Percentages and Log-Transformed Water Quality Indicators&quot;
+  )</code></pre>
 <pre><code>## `geom_smooth()` using formula = &#39;y ~ x&#39;
 ## `geom_smooth()` using formula = &#39;y ~ x&#39;
 ## `geom_smooth()` using formula = &#39;y ~ x&#39;
@@ -1311,38 +1371,6 @@ approximately linear, although some curvature remained. The
 relationships with developed land use also became easier to visualize,
 but most observations were still concentrated at lower developed land
 use percentages, and some nonliner patterns were still apparent.</p>
-<div id="distributions-of-land-use-and-water-quality"
-class="section level3">
-<h3>Distributions of land use and water quality</h3>
-<pre class="r"><code>eda_long &lt;- nla_merged |&gt;
-  transmute(
-    longitude = index_lon_dd,
-    latitude = index_lat_dd,
-    `Agricultural land (%)` = agricultural_pct,
-    `Developed land (%)` = developed_pct,
-    `Total nitrogen` = ntl_result,
-    `Total phosphorus` = ptl_result,
-    `Secchi depth (m)` = if_else(
-      clear_to_bottom %in% &quot;Y&quot;, NA_real_, secchi_depth
-    )
-  ) |&gt;
-  pivot_longer(
-    cols = -c(longitude, latitude),
-    names_to = &quot;variable&quot;,
-    values_to = &quot;value&quot;
-  ) |&gt;
-  filter(!is.na(value)) |&gt;
-  mutate(variable = forcats::fct_inorder(variable))
-
-ggplot(eda_long, aes(x = value)) +
-  geom_histogram(bins = 30, fill = &quot;#287C83&quot;, color = &quot;white&quot;) +
-  facet_wrap(vars(variable), scales = &quot;free&quot;, ncol = 3) +
-  labs(x = NULL, y = &quot;Number of sampled lakes&quot;) +
-  theme_minimal(base_size = 12)</code></pre>
-<p><img src="report_files/figure-html/histograms-1.png" alt="" width="1056" /></p>
-<p>The histograms show the distributions of watershed agricultural and
-developed land percentages, total nitrogen, total phosphorus, and Secchi
-depth across sampled lakes. Each panel uses its own axis scales.</p>
 </div>
 <div id="geographic-patterns" class="section level3">
 <h3>Geographic patterns</h3>

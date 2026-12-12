@@ -366,8 +366,40 @@ saveRDS(secchi_analysis, "data/data_analysis/secchi_analysis.rds")
 
 ## Exploratory Data Analysis
 
+### Distributions of land use and water quality
+
+```{r histograms, fig.width=11, fig.height=6}
+eda_long <- nla_merged |>
+  transmute(
+    longitude = index_lon_dd,
+    latitude = index_lat_dd,
+    `Agricultural land (%)` = agricultural_pct,
+    `Developed land (%)` = developed_pct,
+    `Total nitrogen` = ntl_result,
+    `Total phosphorus` = ptl_result,
+    `Secchi depth (m)` = if_else(
+      clear_to_bottom %in% "Y", NA_real_, secchi_depth
+    )
+  ) |>
+  pivot_longer(
+    cols = -c(longitude, latitude),
+    names_to = "variable",
+    values_to = "value"
+  ) |>
+  filter(!is.na(value)) |>
+  mutate(variable = forcats::fct_inorder(variable))
+
+ggplot(eda_long, aes(x = value)) +
+  geom_histogram(bins = 30, fill = "#287C83", color = "white") +
+  facet_wrap(vars(variable), scales = "free", ncol = 3) +
+  labs(x = NULL, y = "Number of sampled lakes") +
+  theme_minimal(base_size = 12)
+```
+
+The histograms show the distributions of watershed agricultural and developed land percentages, total nitrogen, total phosphorus, and Secchi depth across sampled lakes. Each panel uses its own axis scales.
+
+### Relationships between land use and water quality indicators
 ```{r, message=FALSE, warning=FALSE, fig.width=16, fig.height=15, out.width="100%"}
-library(tidyverse)
 library(patchwork)
 
 make_scatter = function(data, x, y, title, x_label, y_label) {
@@ -442,11 +474,15 @@ p6 =
 
 (p1 | p4) /
 (p2 | p5) /
-(p3 | p6)
+(p3 | p6) + 
+  plot_annotation(
+    title = "Scatterplots of Land Use Percentages and Water Quality Indicators"
+  )
 ```
 
 The scatterplots illustrate the relationships between agricultural and developed land use percentages and three water quality indicators, with LOESS curves showing the overall trends. Agricultural land use shows weak positive associations with TN and TP, while developed land use shows weaker and less consistent associations with these outcomes. Both exposures appear to have weak negative associations with Secchi depth. Most observations are concentrated near the bottom of the six scatterplots, reflecting the right-skewed distributions of the outcomes. 
 
+### Relationships between land use and log-transformed water quality
 ```{r, fig.width=16, fig.height=15, out.width="100%"}
 p11 = 
   tn_analysis |> 
@@ -512,42 +548,13 @@ p66 =
 
 (p11 | p44) /
 (p22 | p55) /
-(p33 | p66)
+(p33 | p66) + 
+  plot_annotation(
+    title = "Scatterplots of Land Use Percentages and Log-Transformed Water Quality Indicators"
+  )
 ```
 
 Since all three outcomes are right-skewed, we applied log transformation as an initial approach to address their skewness. After transformation, the relationships between agricultural land use percentage and the three outcomes became clearer and appeared approximately linear, although some curvature remained. The relationships with developed land use also became easier to visualize, but most observations were still concentrated at lower developed land use percentages, and some nonliner patterns were still apparent. 
-
-### Distributions of land use and water quality
-
-```{r histograms, fig.width=11, fig.height=6}
-eda_long <- nla_merged |>
-  transmute(
-    longitude = index_lon_dd,
-    latitude = index_lat_dd,
-    `Agricultural land (%)` = agricultural_pct,
-    `Developed land (%)` = developed_pct,
-    `Total nitrogen` = ntl_result,
-    `Total phosphorus` = ptl_result,
-    `Secchi depth (m)` = if_else(
-      clear_to_bottom %in% "Y", NA_real_, secchi_depth
-    )
-  ) |>
-  pivot_longer(
-    cols = -c(longitude, latitude),
-    names_to = "variable",
-    values_to = "value"
-  ) |>
-  filter(!is.na(value)) |>
-  mutate(variable = forcats::fct_inorder(variable))
-
-ggplot(eda_long, aes(x = value)) +
-  geom_histogram(bins = 30, fill = "#287C83", color = "white") +
-  facet_wrap(vars(variable), scales = "free", ncol = 3) +
-  labs(x = NULL, y = "Number of sampled lakes") +
-  theme_minimal(base_size = 12)
-```
-
-The histograms show the distributions of watershed agricultural and developed land percentages, total nitrogen, total phosphorus, and Secchi depth across sampled lakes. Each panel uses its own axis scales.
 
 ### Geographic patterns
 
