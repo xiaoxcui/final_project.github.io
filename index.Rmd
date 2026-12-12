@@ -27,3 +27,14 @@ Explore our [Data](data.html), [Exploratory Data Analysis](EDA.html), and [Proje
 ---
 
 ## Screencast
+
+<iframe
+  src="https://www.youtube.com/embed/7I3vjCCGbPA"
+  title="Lake Water Quality Project Screencast"
+  width="100%"
+  height="450"
+  style="border: 0;"
+  allowfullscreen>
+</iframe>
+
+[Watch on YouTube](https://youtu.be/7I3vjCCGbPA)
