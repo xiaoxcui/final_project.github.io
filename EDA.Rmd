@@ -235,7 +235,7 @@ ggplot() +
   theme(legend.position = "bottom")
 ```
 
-Each point represents a sampled lake in the contiguous United States. Colors show the percentile of each measure among the lakes displayed in that panel.
+Each point represents a sampled lake in the contiguous United States. Colors show the percentile of each measure among the lakes displayed in that panel. We mapped the five measures across sampled lakes in the contiguous United States to see where observations were located and whether relatively high and low values clustered geographically. Within each panel, we ranked the available values and used percentiles so that the same color scale could show relative position for measures with different units. Each percentile refers to the lakes displayed in that panel.
 
 ## Water quality across EPA ecoregions
 
@@ -268,4 +268,4 @@ nla_merged |>
   theme_minimal(base_size = 11)
 ```
 
-The boxplots compare total nitrogen, total phosphorus, and Secchi depth across EPA ecoregions. The line inside each box marks the median, and the box spans the middle 50% of observations.
+The boxplots compare total nitrogen, total phosphorus, and Secchi depth across EPA ecoregions. The line inside each box marks the median, and the box spans the middle 50% of observations. We grouped lakes by EPA ecoregion and used boxplots to compare the median, interquartile range, and spread of TN, TP, and Secchi depth. This comparison let us examine whether typical water quality and within-region variability differed across ecoregions. We used available measurements for each outcome and applied the same bottom-visibility rule for Secchi depth, so the number of lakes contributing to each box could vary by outcome and ecoregion.
