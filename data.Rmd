@@ -317,7 +317,7 @@ nla_merged |>
 
 
 
-Finally, we created separate analytical datasets for the three water quality outcomes. Observations with missing TN and TP concentrations were excluded from datasets `tn_analysis` and `tp_analysis`, respectively. For dataset `secchi_analysis`, we excluded `clear_to_bottom == "Y"` observations. 
+Finally, we created separate analytical datasets for the three water quality outcomes. Observations with missing TN and TP concentrations were excluded from datasets `tn_analysis` and `tp_analysis`, respectively. For dataset `secchi_analysis`, we excluded `clear_to_bottom == "Y"` observations. The sample sizes for `tn_analysis`, `tp_analysis`, and `secchi_analysis` were 980, 977, and 888, respectively. 
 
 ```{r}
 # Total nitrogen

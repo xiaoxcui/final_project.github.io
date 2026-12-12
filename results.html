@@ -371,59 +371,6 @@ div.tocify {
 </div>
 
 
-<div id="analytical-datasets" class="section level2">
-<h2>Analytical Datasets</h2>
-<pre class="r"><code>tn_analysis = readRDS(
-  &quot;data/data_analysis/tn_analysis.rds&quot;
-)
-
-tp_analysis = readRDS(
-  &quot;data/data_analysis/tp_analysis.rds&quot;
-)
-
-secchi_analysis = readRDS(
-  &quot;data/data_analysis/secchi_analysis.rds&quot;
-)
-
-tibble(
-  outcome = c(
-    &quot;Total Nitrogen&quot;,
-    &quot;Total Phosphorus&quot;,
-    &quot;Secchi Depth&quot;
-  ),
-  sample_size = c(
-    nrow(tn_analysis),
-    nrow(tp_analysis),
-    nrow(secchi_analysis)
-  )
-) |&gt;
-  knitr::kable(
-    caption = &quot;Sample Sizes for the Three Water Quality Outcomes&quot;
-  )</code></pre>
-<table>
-<caption>Sample Sizes for the Three Water Quality Outcomes</caption>
-<thead>
-<tr class="header">
-<th align="left">outcome</th>
-<th align="right">sample_size</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="left">Total Nitrogen</td>
-<td align="right">980</td>
-</tr>
-<tr class="even">
-<td align="left">Total Phosphorus</td>
-<td align="right">977</td>
-</tr>
-<tr class="odd">
-<td align="left">Secchi Depth</td>
-<td align="right">888</td>
-</tr>
-</tbody>
-</table>
-</div>
 <div id="pre-regression-data-assessment" class="section level2">
 <h2>Pre-regression Data Assessment</h2>
 <pre class="r"><code>analysis_list = list(
@@ -450,14 +397,7 @@ outcome_check = tibble(
   )
 )
 
-outcome_check</code></pre>
-<pre><code>## # A tibble: 3 × 3
-##   outcome          minimum nonpositive
-##   &lt;chr&gt;              &lt;dbl&gt;       &lt;int&gt;
-## 1 Total Nitrogen     0.048           0
-## 2 Total Phosphorus   2.5             0
-## 3 Secchi Depth       0.02            0</code></pre>
-<pre class="r"><code>covariate_check = map_dfr(
+covariate_check = map_dfr(
   analysis_list,
   ~ .x |&gt;
     summarize(
@@ -471,17 +411,7 @@ outcome_check</code></pre>
       )
     ),
   .id = &quot;outcome&quot;
-)
-
-covariate_check</code></pre>
-<pre><code>##            outcome agricultural_pct developed_pct area_ha lake_orgn wsareasqkm
-## 1   Total Nitrogen                0             0       0         0          0
-## 2 Total Phosphorus                0             0       0         0          0
-## 3     Secchi Depth                0             0       0         0          0
-##   precip9120 tmean9120 ag_eco9
-## 1          0         0       0
-## 2          0         0       0
-## 3          0         0       0</code></pre>
+)</code></pre>
 <pre class="r"><code>predictor_check = map_dfr(
   analysis_list,
   ~ .x |&gt;
@@ -498,32 +428,18 @@ covariate_check</code></pre>
   .id = &quot;outcome&quot;
 )
 
-predictor_check</code></pre>
-<pre><code>##            outcome exposure_correlation min_lake_area min_watershed_area
-## 1   Total Nitrogen           -0.1258668      1.001592         0.02241223
-## 2 Total Phosphorus           -0.1270842      1.001592         0.02241223
-## 3     Secchi Depth           -0.1404705      1.001592         0.02241223
-##   min_weight max_weight n_strata
-## 1   4.333333   4525.091       48
-## 2   4.333333   4525.091       48
-## 3   4.333333   4525.091       48</code></pre>
-<pre class="r"><code>tn_analysis |&gt;
-  count(lake_orgn)</code></pre>
-<pre><code>##   lake_orgn   n
-## 1  MAN_MADE 540
-## 2   NATURAL 440</code></pre>
-<pre class="r"><code>tn_analysis |&gt;
+tn_analysis |&gt;
+  count(lake_orgn)
+
+tn_analysis |&gt;
   count(ag_eco9)</code></pre>
-<pre><code>##   ag_eco9   n
-## 1     CPL 124
-## 2     NAP  97
-## 3     NPL  67
-## 4     SAP  95
-## 5     SPL  82
-## 6     TPL 167
-## 7     UMW 142
-## 8     WMT 138
-## 9     XER  68</code></pre>
+<p>Before fitting the regression models, we assessed outcome positivity,
+covariate missingness, and potential correlations between exposures. All
+three outcomes had positive values, allowing direct log transformation,
+and no missing values were found among the selected covariates.
+Agricultural and developed land use percentages were weakly negatively
+correlated (Pearson’s r approximately −0.13), suggesting limited
+collinearity between the two exposures.</p>
 </div>
 <div id="main-regression-analysis" class="section level2">
 <h2>Main Regression Analysis</h2>
@@ -733,6 +649,19 @@ Use</caption>
 </tr>
 </tbody>
 </table>
+<p>We fitted three unweighted multiple linear regression models to
+examine the associations between land use and the log-transformed water
+quality indicators (TN, TP, and Secchi depth). Both agricultural and
+developed land use were included in each model, with adjustment for lake
+characteristics, climate, and ecoregion. Land use percentages were
+scaled to 10-percentage-point increments to facilitate interpretation.
+The models explained approximately 55.1%, 42.1%, and 35.5% of the
+variation in log-transformed TN, TP, and Secchi depth, respectively.</p>
+<p>After adjustment, a 10-percentage-point increase in agricultural land
+use was associated with 11.2% higher TN, 16.4% higher TP, and 7.4% lower
+Secchi depth. Developed land use was also positively associated with TN
+(4.2%) and TP (6.1%), while its association with Secchi depth was not
+statistically significant (p = 0.073).</p>
 </div>
 <div id="visualization-of-adjusted-associations" class="section level3">
 <h3>Visualization of Adjusted Associations</h3>
@@ -792,6 +721,13 @@ Use</caption>
     panel.grid.minor = element_blank()
   )</code></pre>
 <p><img src="results_files/figure-html/coefficient-plot-1.png" alt="" width="864" /></p>
+<p>The coefficient plot visualizes the adjusted associations between
+land use and water quality, with points representing estimated
+percentage changes and error bars indicating 95% confidence intervals.
+Agricultural land use showed stronger associations with all three
+outcomes, but the confidence interval for developed land use and Secchi
+depth crossed zero, indicating that this association was not
+statistically significant.</p>
 </div>
 </div>
 <div id="model-diagnostics" class="section level2">

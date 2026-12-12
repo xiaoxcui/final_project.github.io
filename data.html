@@ -339,7 +339,7 @@ div.tocify {
   </a>
   <ul class="dropdown-menu" role="menu">
     <li>
-      <a href="EDA.html">Exploratory Data Analysis</a>
+      <a href="EDA.html">Exploratory Data Analisis</a>
     </li>
     <li>
       <a href="results.html">Statistical Analisis</a>
@@ -612,13 +612,13 @@ lake and watershed characteristics such as <code>lake_orgn</code>,
 <code>area_ha</code> and <code>wsareasqkm</code> were also included in
 the dataset.</p>
 <pre class="r"><code>library(tidyverse)</code></pre>
-<pre><code>## ── Attaching core tidyverse packages ─────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse 2.0.0 ──
+<pre><code>## ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ## ✔ dplyr     1.2.1     ✔ readr     2.2.0
 ## ✔ forcats   1.0.1     ✔ stringr   1.6.0
 ## ✔ ggplot2   4.0.5     ✔ tibble    3.3.1
 ## ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
 ## ✔ purrr     1.2.2     
-## ── Conflicts ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── tidyverse_conflicts() ──
+## ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
 ## ✖ dplyr::filter() masks stats::filter()
 ## ✖ dplyr::lag()    masks stats::lag()
 ## ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
@@ -1079,7 +1079,9 @@ quality outcomes. Observations with missing TN and TP concentrations
 were excluded from datasets <code>tn_analysis</code> and
 <code>tp_analysis</code>, respectively. For dataset
 <code>secchi_analysis</code>, we excluded
-<code>clear_to_bottom == "Y"</code> observations.</p>
+<code>clear_to_bottom == "Y"</code> observations. The sample sizes for
+<code>tn_analysis</code>, <code>tp_analysis</code>, and
+<code>secchi_analysis</code> were 980, 977, and 888, respectively.</p>
 <pre class="r"><code># Total nitrogen
 tn_analysis = nla_merged |&gt;
   filter(!is.na(ntl_result))

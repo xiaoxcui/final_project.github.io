@@ -18,9 +18,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-## Analytical Datasets
-
-```{r load-data}
+```{r load-data, include=FALSE}
 tn_analysis = readRDS(
   "data/data_analysis/tn_analysis.rds"
 )
@@ -32,22 +30,6 @@ tp_analysis = readRDS(
 secchi_analysis = readRDS(
   "data/data_analysis/secchi_analysis.rds"
 )
-
-tibble(
-  outcome = c(
-    "Total Nitrogen",
-    "Total Phosphorus",
-    "Secchi Depth"
-  ),
-  sample_size = c(
-    nrow(tn_analysis),
-    nrow(tp_analysis),
-    nrow(secchi_analysis)
-  )
-) |>
-  knitr::kable(
-    caption = "Sample Sizes for the Three Water Quality Outcomes"
-  )
 ```
 
 
@@ -78,8 +60,6 @@ outcome_check = tibble(
   )
 )
 
-outcome_check
-
 covariate_check = map_dfr(
   analysis_list,
   ~ .x |>
@@ -95,14 +75,9 @@ covariate_check = map_dfr(
     ),
   .id = "outcome"
 )
-
-covariate_check
 ```
 
-
-
-
-```{r predictor-assessment}
+```{r predictor-assessment, results='hide'}
 predictor_check = map_dfr(
   analysis_list,
   ~ .x |>
@@ -119,8 +94,6 @@ predictor_check = map_dfr(
   .id = "outcome"
 )
 
-predictor_check
-
 tn_analysis |>
   count(lake_orgn)
 
@@ -128,7 +101,7 @@ tn_analysis |>
   count(ag_eco9)
 ```
 
-
+Before fitting the regression models, we assessed outcome positivity, covariate missingness, and potential correlations between exposures. All three outcomes had positive values, allowing direct log transformation, and no missing values were found among the selected covariates. Agricultural and developed land use percentages were weakly negatively correlated (Pearson's r approximately −0.13), suggesting limited collinearity between the two exposures.
 
 ## Main Regression Analysis
 
@@ -231,6 +204,9 @@ main_results |>
   )
 ```
 
+We fitted three unweighted multiple linear regression models to examine the associations between land use and the log-transformed water quality indicators (TN, TP, and Secchi depth). Both agricultural and developed land use were included in each model, with adjustment for lake characteristics, climate, and ecoregion. Land use percentages were scaled to 10-percentage-point increments to facilitate interpretation. The models explained approximately 55.1%, 42.1%, and 35.5% of the variation in log-transformed TN, TP, and Secchi depth, respectively.
+
+After adjustment, a 10-percentage-point increase in agricultural land use was associated with 11.2% higher TN, 16.4% higher TP, and 7.4% lower Secchi depth. Developed land use was also positively associated with TN (4.2%) and TP (6.1%), while its association with Secchi depth was not statistically significant (p = 0.073).
 
 ### Visualization of Adjusted Associations
 
@@ -292,6 +268,7 @@ main_results |>
   )
 ```
 
+The coefficient plot visualizes the adjusted associations between land use and water quality, with points representing estimated percentage changes and error bars indicating 95% confidence intervals. Agricultural land use showed stronger associations with all three outcomes, but the confidence interval for developed land use and Secchi depth crossed zero, indicating that this association was not statistically significant.
 
 ## Model Diagnostics
 

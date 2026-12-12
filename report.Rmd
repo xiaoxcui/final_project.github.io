@@ -31,24 +31,7 @@ A study of 1,026 U.S. lakes identified agricultural land use and forest cover as
 
 The data used in this project were obtained from the 2022 [National Lakes Assessment (NLA)](https://www.epa.gov/national-aquatic-resource-surveys/nla). It is a nationwide survey conducted by the U.S. Environmental Protection Agency (EPA) in collaboration with state, Tribal, and other partners. As part of the National Aquatic Resource Surveys (NARS), the NLA is conducted every five years to assess the biological, chemical, physical, and recreational conditions of lakes, ponds, and reservoirs across the contiguous United States. Eligible water bodies were required to have a surface area greater than 1 hectare, a minimum depth of 1 meter, at least 0.1 hectare of open water, and a minimum water retention time of one week. The survey uses a stratified probability-based sampling design to provide nationally and regionally representative estimates of lake conditions. In 2022, field teams sampled 981 lakes using [standardized sampling procedures](https://www.epa.gov/national-aquatic-resource-surveys/national-lakes-assessment-2022-technical-support-document). 
 
-For this project, we used four publicly available datasets from the NLA 2022 data release: Site Information, Water Chemistry, Secchi, and Landscape [Data](https://www.epa.gov/national-aquatic-resource-surveys/data-national-aquatic-resource-surveys). These datasets provide information on lake characteristics, nutrient concentrations, water clarity, and surrounding watershed land use. 
-
-1. **Site Information**
-
-This dataset contains geographic location and physical characteristics of sampled lakes, along with information about the survey design. Key variables include sampling coordinates, lake surface area, lake origin, and index-site depth. It also provides ecoregion classifications and survey weights. These variables are useful for mapping sampling locations, examining regional differences, and accounting for lake characteristics in regression analysis. 
-
-2. **Water Chemistry**
-
-This dataset includes laboratory measurements of various water quality parameters, such as nutrients, pH, and other chemical characteristics. Our analysis focuses on total nitrogen and total phosphorus concentrations as two primary indicators of nutrient levels in lakes. The dataset also has quality assurance flags, which can be used to assess the reliability of the measurements. 
-
-3. **Secchi**
-
-The dataset provides measurements of lake water clarity obtained using a Secchi disk that is lowered into the water to assess transparency. Relevant variables are the depths at which the disk disappears and reappears, along with an indicator of whether the lake bottom remains visible. 
-
-4. **Landscape Data**
-
-This dataset contains geographic and environmental characteristics of lake watersheds, including land cover, climate, soil, and other watershed-level measures. For this project, we uses agricultural and develop land use measures based on watershed land cover percentages derived from the [2021 National Land Cover Database](https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description). Agricultural land use includes cultivated crops and pasture/hay, while developed land use includes areas with varying levels of development intensity. 
-
+For this project, we used four publicly available datasets from the NLA 2022 data release: Site Information, Water Chemistry, Secchi, and Landscape [Data](https://www.epa.gov/national-aquatic-resource-surveys/data-national-aquatic-resource-surveys). These datasets provide information on lake characteristics, nutrient concentrations, water clarity, and surrounding watershed land use.
 
 
 ### Definition of Variables
@@ -149,7 +132,7 @@ For nutrient concentrations, `ntl_result` and `ptl_result` were currently kept a
 
 Potential covariates were identified based on prior literature and hypothesized relationships. Climate influences land-use suitability and spatial patterns, and precipitation and temperature affect nutrient transport runoff, biogeochemical processes, and water clarity. Previous studies also showed that climatic variables are important determinants of lake nutrient concentrations and transparency ([Rose et al., 2017](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471); [Sabo et al., 2023](https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2022JG007227)). In addition, lake and watershed characteristics may be potential confounders since they are associated with both land use and water quality. Natural lakes and reservoirs differ in surrounding agricultural and developed land use, nutrient concentrations, and water clarity ([Doubek & Carey, 2017](https://www.tandfonline.com/doi/full/10.1080/20442041.2017.1293317)). Watershed area and lake size may also be associated with land use patterns and influence nutrient transport, retention, and water quality ([Read et al., 2015](https://esajournals.onlinelibrary.wiley.com/doi/10.1890/14-0935.1); [Rose et al., 2017](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.1471)). Previous studies demonstrated that associations between watershed land use and lake nutrient concentrations vary across geographic regions ([Soranno et al., 2015](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0135454); [Stachelek et al., 2020](https://esajournals.onlinelibrary.wiley.com/doi/10.1002/eap.2187)). Therefore, historical climate variable such as `precip9120` and `tmean9120`, ecoregion information `ag_eco9` and `ag_eco9_nm`, as well as lake and watershed characteristics such as `lake_orgn`, `area_ha` and `wsareasqkm` were also included in the dataset. 
 
-```{r}
+```{r, message=FALSE, warning=FALSE}
 library(tidyverse)
 
 # Load datasets
@@ -197,152 +180,49 @@ nla_merged =
 
 ### Data Quality
 
-#### Missing Data Summary
+We assessed data completeness, quality-related flags, and variable validity before conducting the analyses. Missingness was low across the analytical dataset, with no missing values in the two exposures or selected covariates and only 0.1%-1.1% missingness in the three water quality outcomes. No values were identified outside the predefined validity ranges.
 
-Overall, the analytical dataset showed very low levels of missingness. Both exposure variables had no missing values, while the three water quality outcomes had missingness ranging from 0.1% to 1.1%. Most other covariates were complete, indicating good overall data completeness.
+We also examined laboratory QA flags and NARS quality flags for TN and TP. Most observations had no NARS quality flags (88.5% for TN and 87.2% for TP), and shipping time exceedance was the most common issue, affecting approximately 11% of observations for both outcomes. Since flagged observations were not necessarily invalid, we retained all available TN and TP measurements in the primary analyses.
 
-```{r}
-nla_merged |>
-  select(
-    agricultural_pct, developed_pct,
-    ntl_result, ptl_result, secchi_depth,
-    area_ha, lake_orgn, ag_eco9, wsareasqkm,
-    precip9120, tmean9120
-  ) |>
-  summarise(
-    across(everything(), ~ sum(is.na(.x)))
-  ) |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "Variable",
-    values_to = "Missing (n)"
-  ) |>
-  mutate(
-    `Available (n)` = nrow(nla_merged) - `Missing (n)`,
-    `Missing (%)` = round(
-      `Missing (n)` / nrow(nla_merged) * 100, 1
-    )
-  ) |>
-  select(Variable, `Available (n)`,
-         `Missing (n)`, `Missing (%)`) |>
-  knitr::kable(
-    caption = "Table 1. Missingness of Key Variables"
-  )
-```
-
-#### Water Chemistry QA Flags
-
-We examined laboratory QA flags and NARS quality flags for total nitrogen (TN) and total phosphorus (TP). Most observations had no NARS quality flags (88.5% for TN and 87.2% for TP). Shipping time exceedance (`S`) was the most common issue, affecting approximately 11% of observations for both outcomes.Other flags, including holding time exceedance (`H`), estimated values (`L`), and quality-related issues (`Q`), were less common. 
-
-Since flagged observations are not necessarily invalid, we will consider including available TN and TP measurements in the primary analyses and conducting sensitivity analyses excluding observations with selected quality-related flags to assess whether these issues affect the results.
+For Secchi depth, 82 of the 970 available measurements (8.5%) were flagged as clear-to-bottom, indicating that the disk remained visible at the lake bottom. These observations were excluded because the true Secchi depth could not be determined. We then created separate analytical datasets for each outcome by excluding observations with missing outcome measurements and applying the additional Secchi depth exclusion criterion.
 
 ```{r}
-nla_merged |>
-  select(
-    any_of(c(
-      "ntl_qa_flag", "ptl_qa_flag",
-      "ntl_nars_flag", "ptl_nars_flag"
-    ))
-  ) |>
-  mutate(across(everything(), as.character)) |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "Flag type",
-    values_to = "Flag"
-  ) |>
-  mutate(
-    Flag = replace_na(Flag, "(blank / NA)")
-  ) |>
-  count(`Flag type`, Flag, name = "Count") |>
-  group_by(`Flag type`) |>
-  mutate(
-    `Percentage (%)` = round(
-      Count / sum(Count) * 100, 1
-    )
-  ) |>
-  ungroup() |>
-  knitr::kable(
-    caption = "Table 2. Water Chemistry Quality Flags"
-  )
-```
-
-#### Secchi Depth Measurement Quality
-
-Among total observations of 981, 970 had available Secchi depth measurements, including 82 (8.4%) flagged as clear to bottom. After excluding these right-censored observations, 888 (90.5%) remained for Secchi depth analyses, which is a relatively reasonable sample size. However, this exclusion may introduce selection bias if clear-to-bottom observations are more common in shallower lakes. 
-
-```{r}
-nla_merged |>
-  summarise(
-    `Total observations` = n(),
-    `Available Secchi measurements` =
-      sum(!is.na(secchi_depth)),
-    `Clear-to-bottom observations` =
+sample_summary =
+  tibble(
+    Outcome = c(
+      "Total nitrogen",
+      "Total phosphorus",
+      "Secchi depth"
+    ),
+    `Available (n)` = c(
+      sum(!is.na(nla_merged$ntl_result)),
+      sum(!is.na(nla_merged$ptl_result)),
+      sum(!is.na(nla_merged$secchi_depth))
+    ),
+    `Additional exclusions` = c(
+      0,
+      0,
       sum(
-        clear_to_bottom %in% "Y" &
-        !is.na(secchi_depth)
-      ),
-    `Usable Secchi measurements` =
-      sum(
-        !(clear_to_bottom %in% "Y") &
-        !is.na(secchi_depth)
+        !is.na(nla_merged$secchi_depth) &
+        nla_merged$clear_to_bottom %in% "Y"
       )
+    )
   ) |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "Category",
-    values_to = "Count"
-  ) |>
-  knitr::kable(
-    caption = "Table 3. Secchi Depth Quality"
+  mutate(
+    `Final N` = `Available (n)` - `Additional exclusions`
   )
-```
 
-#### Data Validity Checks
-
-Data validity checks identified no values outside the expected ranges for agricultural and developed land use percentages, TN and TP concentrations, or Secchi depth, indicating good overall data validity.
-
-```{r}
-nla_merged |>
-  summarise(
-    `Agricultural land outside 0-100%` =
-      sum(
-        agricultural_pct < 0 |
-        agricultural_pct > 100,
-        na.rm = TRUE
-      ),
-    `Developed land outside 0-100%` =
-      sum(
-        developed_pct < 0 |
-        developed_pct > 100,
-        na.rm = TRUE
-      ),
-    `Combined land use above 100%` =
-      sum(
-        agricultural_pct + developed_pct > 100,
-        na.rm = TRUE
-      ),
-    `Negative TN concentration` =
-      sum(ntl_result < 0, na.rm = TRUE),
-    `Negative TP concentration` =
-      sum(ptl_result < 0, na.rm = TRUE),
-    `Nonpositive Secchi depth` =
-      sum(secchi_depth <= 0, na.rm = TRUE)
-  ) |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "Quality Check",
-    values_to = "Flagged Observations"
-  ) |>
-  knitr::kable(
-    caption = "Table 4. Data Validity Checks"
-  )
+knitr::kable(
+  sample_summary,
+  caption = "Analytical Sample Sizes by Water Quality Outcome",
+  align = c("l", "r", "r", "r")
+)
 ```
 
 
+For the final analytical datasets, of the 981 initial lake records, 980 were included in the TN analysis, 977 in the TP analysis, and 888 in the Secchi depth analysis after excluding 82 clear-to-bottom measurements.
 
-Finally, we created separate analytical datasets for the three water quality outcomes. Observations with missing TN and TP concentrations were excluded from datasets `tn_analysis` and `tp_analysis`, respectively. For dataset `secchi_analysis`, we excluded `clear_to_bottom == "Y"` observations. 
-
-```{r}
+```{r, include=FALSE}
 # Total nitrogen
 tn_analysis = nla_merged |>
   filter(!is.na(ntl_result))
@@ -362,6 +242,10 @@ dir.create("data/data_analysis", showWarnings = FALSE)
 saveRDS(tn_analysis, "data/data_analysis/tn_analysis.rds")
 saveRDS(tp_analysis, "data/data_analysis/tp_analysis.rds")
 saveRDS(secchi_analysis, "data/data_analysis/secchi_analysis.rds")
+
+tn_analysis = readRDS("data/data_analysis/tn_analysis.rds")
+tp_analysis = readRDS("data/data_analysis/tp_analysis.rds")
+secchi_analysis = readRDS("data/data_analysis/secchi_analysis.rds")
 ```
 
 ## Exploratory Data Analysis
@@ -396,7 +280,7 @@ ggplot(eda_long, aes(x = value)) +
   theme_minimal(base_size = 12)
 ```
 
-The histograms show the distributions of watershed agricultural and developed land percentages, total nitrogen, total phosphorus, and Secchi depth across sampled lakes. Each panel uses its own axis scales.
+We examined the distributions of the two exposures and three outcomes to identify skewness, extreme values, and other distributional characteristics that could inform subsequent regression analyses. The histograms show The histograms show the distributions of watershed agricultural and developed land percentages, total nitrogen, total phosphorus, and Secchi depth across sampled lakes. Both agricultural and developed land use percentages were right-skewed, with most observations concentrated at lower percentages. All three water quality indicators were also right-skewed, particularly TN and TP, with most lakes having relatively low values and a few substantially higher values. 
 
 ### Relationships between land use and water quality indicators
 ```{r, message=FALSE, warning=FALSE, fig.width=16, fig.height=15, out.width="100%"}
@@ -483,7 +367,7 @@ p6 =
 The scatterplots illustrate the relationships between agricultural and developed land use percentages and three water quality indicators, with LOESS curves showing the overall trends. Agricultural land use shows weak positive associations with TN and TP, while developed land use shows weaker and less consistent associations with these outcomes. Both exposures appear to have weak negative associations with Secchi depth. Most observations are concentrated near the bottom of the six scatterplots, reflecting the right-skewed distributions of the outcomes. 
 
 ### Relationships between land use and log-transformed water quality
-```{r, fig.width=16, fig.height=15, out.width="100%"}
+```{r, message=FALSE, warning=FALSE, fig.width=16, fig.height=15, out.width="100%"}
 p11 = 
   tn_analysis |> 
   filter(!is.na(ntl_result)) |> 
@@ -595,6 +479,8 @@ ggplot() +
 
 Each point represents a sampled lake in the contiguous United States. Colors show the percentile of each measure among the lakes displayed in that panel.
 
+Higher agricultural land use percentages and TN and TP concentrations appear more common in parts of the central United States. Higher developed land use percentages are more frequently observed in parts of the eastern United States. Higher Secchi depths are more common in parts of the western and northeastern regions, suggesting regional differences in water clarity. 
+
 ### Water quality across EPA ecoregions
 
 ```{r ecoregion-boxplots, fig.width=11, fig.height=10}
@@ -628,8 +514,10 @@ nla_merged |>
 
 The boxplots compare total nitrogen, total phosphorus, and Secchi depth across EPA ecoregions. The line inside each box marks the median, and the box spans the middle 50% of observations.
 
-## Regression Analysis
+Lakes in the Northern Plains generally had higher TN and TP concentrations and lower Secchi depths. In comparison, lakes in the Western Mountains and Northern Appalachians tended to have lower nutrient concentrations and greater water clarity. Several ecoregions also exhibited substantial variability and extreme values in nutrient concentrations.
 
+
+### Pre-regression Data Assessment
 ```{r setup, include=FALSE}
 library(tidyverse)
 library(broom)
@@ -640,41 +528,6 @@ knitr::opts_chunk$set(
   message = FALSE
 )
 ```
-
-### Analytical Datasets
-
-```{r load-data}
-tn_analysis = readRDS(
-  "data/data_analysis/tn_analysis.rds"
-)
-
-tp_analysis = readRDS(
-  "data/data_analysis/tp_analysis.rds"
-)
-
-secchi_analysis = readRDS(
-  "data/data_analysis/secchi_analysis.rds"
-)
-
-tibble(
-  outcome = c(
-    "Total Nitrogen",
-    "Total Phosphorus",
-    "Secchi Depth"
-  ),
-  sample_size = c(
-    nrow(tn_analysis),
-    nrow(tp_analysis),
-    nrow(secchi_analysis)
-  )
-) |>
-  knitr::kable(
-    caption = "Sample Sizes for the Three Water Quality Outcomes"
-  )
-```
-
-
-### Pre-regression Data Assessment
 
 ```{r data-assessment}
 analysis_list = list(
@@ -701,8 +554,6 @@ outcome_check = tibble(
   )
 )
 
-outcome_check
-
 covariate_check = map_dfr(
   analysis_list,
   ~ .x |>
@@ -718,14 +569,9 @@ covariate_check = map_dfr(
     ),
   .id = "outcome"
 )
-
-covariate_check
 ```
 
-
-
-
-```{r predictor-assessment}
+```{r predictor-assessment, results='hide'}
 predictor_check = map_dfr(
   analysis_list,
   ~ .x |>
@@ -742,14 +588,16 @@ predictor_check = map_dfr(
   .id = "outcome"
 )
 
-predictor_check
-
 tn_analysis |>
   count(lake_orgn)
 
 tn_analysis |>
   count(ag_eco9)
 ```
+
+Before fitting the regression models, we assessed outcome positivity, covariate missingness, and potential correlations between exposures. All three outcomes had positive values, allowing direct log transformation, and no missing values were found among the selected covariates. Agricultural and developed land use percentages were weakly negatively correlated (Pearson's r approximately −0.13), suggesting limited collinearity between the two exposures.
+
+## Main Regression Analysis
 
 ### Model Specification
 
@@ -850,6 +698,9 @@ main_results |>
   )
 ```
 
+We fitted three unweighted multiple linear regression models to examine the associations between land use and the log-transformed water quality indicators (TN, TP, and Secchi depth). Both agricultural and developed land use were included in each model, with adjustment for lake characteristics, climate, and ecoregion. Land use percentages were scaled to 10-percentage-point increments to facilitate interpretation. The models explained approximately 55.1%, 42.1%, and 35.5% of the variation in log-transformed TN, TP, and Secchi depth, respectively.
+
+After adjustment, a 10-percentage-point increase in agricultural land use was associated with 11.2% higher TN, 16.4% higher TP, and 7.4% lower Secchi depth. Developed land use was also positively associated with TN (4.2%) and TP (6.1%), while its association with Secchi depth was not statistically significant (p = 0.073).
 
 ### Visualization of Adjusted Associations
 
@@ -910,6 +761,8 @@ main_results |>
     panel.grid.minor = element_blank()
   )
 ```
+
+The coefficient plot visualizes the adjusted associations between land use and water quality, with points representing estimated percentage changes and error bars indicating 95% confidence intervals. Agricultural land use showed stronger associations with all three outcomes, but the confidence interval for developed land use and Secchi depth crossed zero, indicating that this association was not statistically significant.
 
 
 ## Model Diagnostics
@@ -1190,7 +1043,7 @@ duplicate_check |>
   )
 ```
 
-## Regional Differences Analysis
+## Regional Differences Analysis (Exploratory)
 
 In EDA, the geographic maps showed spatial variation in watershed land use and lake water quality across the United States, and the boxplots demonstrated differences in nutrient concentrations and Secchi depth across EPA ecoregions. These findings motivated us to further explore regional differences in the associations between and water quality, as these relationships may vary across ecoregions.  
 
